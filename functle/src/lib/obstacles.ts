@@ -3,15 +3,16 @@ import {
   circleRowToObstacle,
   rectRowToObstacle,
 } from "@/lib/obstacleRows";
+import { getTodaysPuzzle } from "@/lib/puzzles";
 import type { Obstacle } from "@/lib/Types";
 
 /**
- * Loads the obstacles for the first puzzle (lowest id). Returns canvas-pixel
- * obstacles ready for GameGraph.
+ * Loads the obstacles for today's puzzle (or the latest released one if
+ * there's none for today). Returns canvas-pixel obstacles ready for GameGraph.
  *
  * Row-level security limits reads to released puzzles and their obstacles.
  */
-export async function getObstaclesForFirstPuzzle(): Promise<Obstacle[]> {
+export async function getObstaclesForTodaysPuzzle(): Promise<Obstacle[]> {
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -24,17 +25,7 @@ export async function getObstaclesForFirstPuzzle(): Promise<Obstacle[]> {
 
   const supabase = await createClient();
 
-  const { data: puzzle, error: puzzleError } = await supabase
-    .from("puzzles")
-    .select("id")
-    .order("id", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (puzzleError) {
-    console.error("[obstacles] failed to load the first puzzle:", puzzleError.message);
-    return [];
-  }
+  const puzzle = await getTodaysPuzzle();
   if (!puzzle) return [];
 
   const [circles, rects] = await Promise.all([
