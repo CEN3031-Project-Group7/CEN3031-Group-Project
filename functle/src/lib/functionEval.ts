@@ -1,10 +1,9 @@
-// generates the array of points needed for pixi to graph
 import { compile } from "mathjs";
 import type { MathPoint } from "@/lib/Types";
 
 export function generateGraphPoints(
   expression: string,
-  xMin = -10, // graph goes from -10 to 50 by default
+  xMin = -10,
   xMax = 50,
   step = 0.1
 ): MathPoint[] {
@@ -38,7 +37,6 @@ export function generateGraphPoints(
       continue;
     }
 
-    // Graph only finite real-valued results
     if (typeof y !== "number" || !Number.isFinite(y)) {
       continue;
     }
@@ -71,12 +69,10 @@ export function generateContinuousPathPoints(
     0.5,
     0.7886751345948129,
   ] as const;
-  // Validate expression.
   if (!expression.trim()) {
     throw new Error("Expression cannot be empty");
   }
 
-  // Validate sampling range.
   if (
     !Number.isFinite(xMin) ||
     !Number.isFinite(xMax) ||
@@ -94,7 +90,7 @@ export function generateContinuousPathPoints(
     Math.ceil(span / step)
   );
 
-  // Each initial segment requires at least one midpoint.
+  // Budget for each segment endpoint and its three interior probes.
   if (!Number.isFinite(sampleCount) || (PROBE_FRACTIONS.length + 1) * sampleCount + 1 >
       MAX_EVALUATIONS) {
     throw new Error("Sampling range exceeds maximum sample count");
@@ -105,7 +101,6 @@ export function generateContinuousPathPoints(
 
   let evaluationCount = 0;
 
-  // Evaluate a single mathematical point.
   function evaluatePoint(x: number): MathPoint {
     evaluationCount++;
 
@@ -134,7 +129,6 @@ export function generateContinuousPathPoints(
     return { x, y };
   }
 
-  // Recursively check and subdivide a segment.
   function refineSegment(
     start: MathPoint,
     end: MathPoint,
@@ -161,7 +155,6 @@ export function generateContinuousPathPoints(
       end,
     ];
 
-    // Ensure all samples are strictly ordered.
     for (let i = 1; i < segmentPoints.length; i++) {
       if (segmentPoints[i].x <= segmentPoints[i - 1].x) {
         throw new Error(
@@ -170,7 +163,6 @@ export function generateContinuousPathPoints(
       }
     }
 
-    // Find the maximum deviation from linear interpolation.
     let maxInterpolationError = 0;
 
     for (const point of probes) {
@@ -188,13 +180,11 @@ export function generateContinuousPathPoints(
       );
     }
 
-    // Calculate the original straight-line approximation.
     const directLength = Math.hypot(
       end.x - start.x,
       end.y - start.y
     );
 
-    // Calculate the refined piecewise-linear approximation.
     let refinedLength = 0;
 
     for (let i = 1; i < segmentPoints.length; i++) {
@@ -223,22 +213,18 @@ export function generateContinuousPathPoints(
       return;
     }
 
-    // Reject paths that cannot be reliably approximated.
     if (depth >= MAX_DEPTH) {
       throw new Error("Path approximation failed to converge");
     }
-    // Subdivide at the midpoint.
     const midpoint = probes[1];
 
     refineSegment(start, midpoint, depth + 1);
     refineSegment(midpoint, end, depth + 1);
   }
 
-  // Evaluate the exact starting point.
   let previous = evaluatePoint(xMin);
   points.push(previous);
 
-  // Generate and refine the initial sampling segments.
   for (let i = 1; i <= sampleCount; i++) {
     const x =
       i === sampleCount

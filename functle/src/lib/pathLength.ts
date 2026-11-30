@@ -1,11 +1,5 @@
 import type { MathPoint } from "@/lib/Types";
-/* Numerical approx of arc length aka path length
-Params:
-points: vector of consectuive ordered mathematical coordinates
-startX: X coord of the start point
-endX  : X coord of the end point
-
-*/
+/** Sum segment lengths in graph units within the requested x interval. */
 export function calculatePathLength(
   points: MathPoint[],
   startX: number,

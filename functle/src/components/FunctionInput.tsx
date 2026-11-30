@@ -14,7 +14,6 @@ const scientificKeys = [
   { label: "e", value: "e" },
 ];
 
-// added to allow for the expression to be submitted when the user presses the Enter key
 interface FunctionInputProps {
   onSubmit: (expression: string) => void;
 }
@@ -40,31 +39,46 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
     });
   }
 
-
-  const buttonClass = "rounded border border-zinc-700 bg-zinc-900 p-3 font-mono hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  const buttonClass = "rounded border border-zinc-300 bg-white p-3 font-sans text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
-    <section aria-label="Function calculator" className="w-full max-w-sm space-y-4 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
-      <label htmlFor="function-expression" className="block font-mono">
+    <form
+      aria-label="Function calculator"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(expression);
+      }}
+      className="w-full max-w-sm space-y-4 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end"
+    >
+      <label htmlFor="function-expression" className="block font-sans">
         f(x) =
       </label>
-      <input
-        ref={inputRef}
-        id="function-expression"
-        type="text"
-        aria-label="Function"
-        placeholder="Enter a function"
-        autoComplete="off"
-        spellCheck={false}
-        value={expression}
-        onChange={(event) => setExpression(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            onSubmit(expression);
-          }
-  }}
-        className="w-full rounded border border-zinc-400 bg-transparent p-3 font-mono"
-      />
+      <div className="relative">
+        <input
+          ref={inputRef}
+          id="function-expression"
+          type="text"
+          aria-label="Function"
+          placeholder="Enter a function"
+          autoComplete="off"
+          spellCheck={false}
+          value={expression}
+          onChange={(event) => setExpression(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+          className="w-full rounded border border-zinc-400 bg-transparent p-3 pr-24 font-sans"
+        />
+        <button
+          type="submit"
+          className="absolute inset-y-1 right-1 rounded bg-white px-3 font-sans text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          Enter
+        </button>
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -113,12 +127,7 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
           </button>
         ))}
       </div>
-      <button type="button" 
-      className={`${buttonClass} w-full`} 
-      onClick={() => onSubmit(expression)}>
-        Enter
-      </button>
-      
-    </section>
+
+    </form>
   );
 }

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 
-// small login / account links for the top of the game page
 export async function AuthLinks() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();

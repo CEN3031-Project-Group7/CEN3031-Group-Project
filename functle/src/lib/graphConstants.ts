@@ -1,13 +1,12 @@
 export const GRAPH_WIDTH = 800;
 export const GRAPH_HEIGHT = 800;
 
-// graph domain: -10 < x < 50, -30 < y < 30
+// Visible graph bounds (inclusive).
 export const MIN_X = -10;
 export const MAX_X = 50;
 export const MIN_Y = -30;
 export const MAX_Y = 30;
 
-// padding and border consts
 const PADDING_LEFT = 40;
 const PADDING_RIGHT = 40;
 const PADDING_TOP = 40;
