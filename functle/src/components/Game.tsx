@@ -79,7 +79,7 @@ async function handleFunctionSubmit(expression: string) {
     }
 
     // Check endpoint y-coordinates
-    const tolerance = 0.05;
+    const tolerance = 1;
 
     if (
       Math.abs(firstPoint.y - left.y) > tolerance ||

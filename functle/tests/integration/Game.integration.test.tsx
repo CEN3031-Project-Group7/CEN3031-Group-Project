@@ -296,6 +296,20 @@ describe("Game integration - mathematical coordinates", () => {
   });
 
   
+  test("accepts the visually close sine path from the reported puzzle", () => {
+    renderGame({ startPoint: { x: 0, y: 0 }, endPoint: { x: 40, y: 0 } });
+    submitExpression("10*sin(x/6.35)");
+    expect(latestDistance()).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Successful function" })).toBeInTheDocument();
+  });
+
+  test("rejects an endpoint miss beyond the relaxed tolerance", () => {
+    renderGame();
+    submitExpression("x + 1.01");
+    expect(latestDistance()).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Successful function" })).not.toBeInTheDocument();
+  });
+
   test("plots a function that misses an endpoint but rejects the path", () => {
     renderGame();
 
