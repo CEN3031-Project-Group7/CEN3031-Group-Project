@@ -44,7 +44,14 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
   const buttonClass = "rounded border border-zinc-300 bg-white p-3 font-sans text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
-    <section aria-label="Function calculator" className="w-full max-w-sm space-y-4 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
+    <form
+      aria-label="Function calculator"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(expression);
+      }}
+      className="w-full max-w-sm space-y-4 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end"
+    >
       <label htmlFor="function-expression" className="block font-sans">
         f(x) =
       </label>
@@ -61,15 +68,15 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
         onChange={(event) => setExpression(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
-            onSubmit(expression);
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
           }
   }}
         className="w-full rounded border border-zinc-400 bg-transparent p-3 pr-24 font-sans"
       />
       <button
-        type="button"
+        type="submit"
         className="absolute inset-y-1 right-1 rounded bg-white px-3 font-sans text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        onClick={() => onSubmit(expression)}
       >
         Enter
       </button>
@@ -123,6 +130,6 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
         ))}
       </div>
       
-    </section>
+    </form>
   );
 }

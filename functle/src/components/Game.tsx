@@ -6,6 +6,7 @@ import { saveAttempt } from "@/lib/attempts";
 import LeaderboardButton from "@/components/LeaderboardButton";
 import HowToPlayButton from "@/components/HowToPlayButton";
 import FunctionHistory from "@/components/FunctionHistory";
+import WinDialog from "@/components/WinDialog";
 import FunctionInput from "@/components/FunctionInput";
 import GameGraphLoader from "@/components/GameGraphLoader";
 import type { MathPoint, Obstacle } from "@/lib/Types";
@@ -22,9 +23,9 @@ interface GameProps {
 
 export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endPoint, }: GameProps) {
   const [points, setPoints] = useState<MathPoint[]>([]);
-  const [pathDistance, setPathDistance] = useState<number | null>(null);
+  const [winResult, setWinResult] = useState<{ expression: string; distance: number } | null>(null);
   const [history, setHistory] = useState<
-    { expression: string; valid: boolean }[]
+    { expression: string; valid: boolean; success: boolean; distance: number | null }[]
   >([]);
 
 async function handleFunctionSubmit(expression: string) {
@@ -95,14 +96,14 @@ async function handleFunctionSubmit(expression: string) {
     }
 
     attemptDistance = distance;
-    setPathDistance(distance);
+    setWinResult({ expression: trimmedExpression, distance });
   } catch {
-    setPathDistance(null);
+    attemptDistance = null;
   }
     // function history
   if (trimmedExpression) {
     setHistory((previous) => [
-      { expression: trimmedExpression, valid },
+      { expression: trimmedExpression, valid, success: attemptDistance !== null, distance: attemptDistance },
       ...previous.filter((entry) => entry.expression !== trimmedExpression),
     ]);
     try {
@@ -120,6 +121,7 @@ async function handleFunctionSubmit(expression: string) {
 
   return (
     <div className="grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 self-center py-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <WinDialog result={winResult} />
       <section
         aria-label="Game graph"
         className="graph-section graph-section-with-history flex min-h-0 min-w-0 items-center justify-center lg:h-full"
@@ -130,7 +132,7 @@ async function handleFunctionSubmit(expression: string) {
               <LeaderboardButton puzzleId={puzzleId} />
               <HowToPlayButton />
             </div>
-            <div className="ml-auto flex flex-wrap items-center gap-x-3 rounded bg-white px-3 py-2 font-sans text-xs text-black">
+            <div className="ml-auto flex flex-wrap items-center gap-x-3 rounded bg-white px-3 py-2 font-sans text-sm text-black">
               <span className="font-bold">Daily challenge</span>
               <time dateTime={puzzleDate}>
                 {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${puzzleDate}T00:00:00Z`))}
@@ -149,15 +151,6 @@ async function handleFunctionSubmit(expression: string) {
 
       <div className="calculator-panel min-h-0 w-full max-w-sm space-y-6 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
         <FunctionInput onSubmit={handleFunctionSubmit} />
-
-        {pathDistance !== null && (
-          <p className="mt-3 text-white">
-            Path Distance: {pathDistance.toFixed(2)} units
-          </p>
-        )}
-
-
-
       </div>
     </div>
   );

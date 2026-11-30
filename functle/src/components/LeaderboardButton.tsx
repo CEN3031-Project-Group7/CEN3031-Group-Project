@@ -53,9 +53,9 @@ export default function LeaderboardButton({ puzzleId }: { puzzleId: number }) {
       <dialog
         ref={dialogRef}
         aria-labelledby="leaderboard-title"
-        className="fixed m-auto w-[calc(100%_-_3rem)] max-w-sm rounded border border-zinc-700 bg-zinc-900 p-5 text-white backdrop:bg-black/70"
+        className="fixed m-auto w-[calc(100%_-_3rem)] max-w-sm rounded border border-zinc-600 bg-black p-5 text-white backdrop:bg-black/70"
       >
-        <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="mb-4 flex items-center justify-between gap-4 rounded bg-white px-3 py-2 text-black">
           <h2 id="leaderboard-title" className="text-lg font-semibold">
             Leaderboard
           </h2>
@@ -63,7 +63,7 @@ export default function LeaderboardButton({ puzzleId }: { puzzleId: number }) {
             <button
               type="submit"
               aria-label="Close leaderboard"
-              className="rounded px-2 py-1 text-xl hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-white"
+              className="rounded bg-white px-2 py-1 text-xl text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
             >
               ×
             </button>
@@ -74,19 +74,19 @@ export default function LeaderboardButton({ puzzleId }: { puzzleId: number }) {
         {error && <p role="alert">{error}</p>}
         {!loading && !error && rows.length === 0 && <p>No successful attempts yet.</p>}
         {!loading && !error && rows.length > 0 && <table className="w-full text-left text-sm">
-          <thead className="text-zinc-400">
+          <thead className="text-white">
             <tr>
-              <th scope="col" className="pb-2 font-normal">Rank</th>
+              <th scope="col" className="pb-2 pl-3 font-normal">Rank</th>
               <th scope="col" className="pb-2 font-normal">Player</th>
-              <th scope="col" className="pb-2 text-right font-normal">Score</th>
+              <th scope="col" className="pb-2 pr-5 text-right font-normal">Score</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row, index) => (
-              <tr key={index} className="border-t border-zinc-700">
-                <td className="py-3">{row.rank}</td>
+              <tr key={index} className="border-t border-white/30">
+                <td className="py-3 pl-3">{row.rank}</td>
                 <td className="py-3">{row.username}</td>
-                <td className="py-3 text-right">{row.distance.toFixed(2)}</td>
+                <td className="py-3 pr-5 text-right">{row.distance.toFixed(2)}</td>
               </tr>
             ))}
           </tbody>

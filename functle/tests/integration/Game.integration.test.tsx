@@ -68,8 +68,14 @@ function submitExpression(expression: string) {
   fireEvent.click(screen.getByRole("button", { name: "Enter" }));
 }
 
+function latestDistance() {
+  const list = screen.queryByRole("list", { name: "Submitted functions" });
+  const latest = list ? within(list).queryAllByRole("listitem")[0] : null;
+  return latest ? within(latest).queryByText(/units/) : null;
+}
+
 function getDisplayedDistance(): number {
-  const label = screen.getByText(/Path Distance:/).textContent ?? "";
+  const label = latestDistance()?.textContent ?? "";
   const match = label.match(/Path Distance:\s*([\d.]+)\s*units/);
   if (!match) throw new Error(`Unexpected distance label: ${label}`);
   return Number(match[1]);
@@ -77,6 +83,7 @@ function getDisplayedDistance(): number {
 
 describe("Game integration - mathematical coordinates", () => {
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = jest.fn();
     jest.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
   });
 
@@ -108,7 +115,7 @@ describe("Game integration - mathematical coordinates", () => {
   test("starts with no plotted points and no distance", () => {
     renderGame();
     expect(getGraphPoints()).toEqual([]);
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
   test("shows an empty history until a non-empty function is submitted", () => {
@@ -151,7 +158,7 @@ describe("Game integration - mathematical coordinates", () => {
     expect(entries[1]).toHaveTextContent("Invalid expression");
     expect(within(history).getAllByText("Invalid expression")).toHaveLength(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByText(/Path Distance:/)).toBeInTheDocument();
+    expect(latestDistance()).toBeInTheDocument();
   });
 
   test("passes the start and end points UNCHANGED to the loader", () => {
@@ -183,7 +190,7 @@ describe("Game integration - mathematical coordinates", () => {
     renderGame({ endPoint: { x: 10, y: 100 } });
     submitExpression("x^2");
     expect(getGraphPoints()).toContainEqual({ x: 2, y: 4 });
-    expect(screen.getByText(/Path Distance:/)).toBeInTheDocument();
+    expect(latestDistance()).toBeInTheDocument();
   });
 
   test("submitting a linear expression plots mathematical points", () => {
@@ -217,7 +224,7 @@ describe("Game integration - mathematical coordinates", () => {
     renderGame();
     submitExpression("x +");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
   test("rejects an empty expression", () => {
@@ -248,7 +255,7 @@ describe("Game integration - mathematical coordinates", () => {
     ).not.toBeInTheDocument();
 
     expect(
-      screen.getByText(/Path Distance:/)
+      latestDistance()
     ).toBeInTheDocument();
 
     expect(getDisplayedDistance()).toBeCloseTo(400, 1);
@@ -260,13 +267,13 @@ describe("Game integration - mathematical coordinates", () => {
       target: { value: "x" },
     });
     expect(getGraphPoints()).toEqual([]);
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
   test("calculates 14.14 graph units for y=x over (0,0) to (10,10)", () => {
     renderGame();
     submitExpression("x");
-    expect(screen.getByText(/Path Distance:/)).toHaveTextContent("14.14 units");
+    expect(latestDistance()).toHaveTextContent("14.14 units");
     expect(getDisplayedDistance()).toBeCloseTo(10 * Math.SQRT2, 2);
   });
 
@@ -285,7 +292,7 @@ describe("Game integration - mathematical coordinates", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Function" }), {
       target: { value: "x + x*(10-x)/10" },
     });
-    expect(screen.getByText(/Path Distance:/)).toHaveTextContent("14.14 units");
+    expect(latestDistance()).toHaveTextContent("14.14 units");
   });
 
   
@@ -295,10 +302,10 @@ describe("Game integration - mathematical coordinates", () => {
     submitExpression("x^2");
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
 
     expect(
-      screen.queryByText(/Path Distance:/)
+      latestDistance()
     ).not.toBeInTheDocument();
 
     expect(getGraphPoints()).toEqual(
@@ -312,13 +319,13 @@ describe("Game integration - mathematical coordinates", () => {
     expect(within(entry).queryByText("Invalid expression")).not.toBeInTheDocument();
   });
 
-  test("plots an unsuccessful path and clears the previous distance", () => {
+  test("plots an unsuccessful path without a distance on its history entry", () => {
     renderGame();
 
     submitExpression("x");
 
     expect(
-      screen.getByText(/Path Distance:/)
+      latestDistance()
     ).toBeInTheDocument();
 
     submitExpression("x^2");
@@ -328,20 +335,20 @@ describe("Game integration - mathematical coordinates", () => {
     );
 
     expect(
-      screen.queryByText(/Path Distance:/)
+      latestDistance()
     ).not.toBeInTheDocument();
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
-  test("an invalid submission clears the distance but retains the last valid curve", () => {
+  test("an invalid submission has no distance and retains the last valid curve", () => {
     renderGame();
     submitExpression("x");
     const lastValid = getGraphPoints();
     submitExpression("x +");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
     expect(getGraphPoints()).toEqual(lastValid);
   });
 
@@ -364,7 +371,7 @@ describe("Game integration - mathematical coordinates", () => {
     renderGame({ startPoint: { x: 1, y: 1 }, endPoint: { x: 1, y: 2 } });
     submitExpression("x");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
   test("rejects a function that is undefined at a sampled position", () => {
@@ -377,8 +384,8 @@ describe("Game integration - mathematical coordinates", () => {
 
     // Adaptive refinement may detect nonconvergence before sampling the pole.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
   test.each([0.005, 0.0051])(
@@ -393,7 +400,7 @@ describe("Game integration - mathematical coordinates", () => {
       submitExpression(expression);
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+      expect(latestDistance()).not.toBeInTheDocument();
       expect(getGraphPoints()).toEqual(generateGraphPoints(expression));
 
       // A graphable expression remains valid in history even if its path fails.
@@ -413,7 +420,7 @@ describe("Game integration - mathematical coordinates", () => {
     submitExpression("floor(x-0.123)");
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
   });
 
   test("clears an existing distance after a discontinuity and recovers on a valid submission", () => {
@@ -427,8 +434,8 @@ describe("Game integration - mathematical coordinates", () => {
     submitExpression(expression);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
+    expect(latestDistance()).not.toBeInTheDocument();
 
     submitExpression("x");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -459,6 +466,6 @@ describe("Game integration - mathematical coordinates", () => {
     submitExpression("1/(x+1)");
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByText(/Path Distance:/)).toBeInTheDocument();
+    expect(latestDistance()).toBeInTheDocument();
   });
 });

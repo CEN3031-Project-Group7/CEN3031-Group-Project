@@ -82,3 +82,27 @@ body {
 code, pre, kbd, samp {
   font-family: inherit;
 }
+
+.history-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #fff #000;
+  scrollbar-gutter: stable;
+}
+
+.history-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.history-scrollbar::-webkit-scrollbar-track {
+  background: #000;
+}
+
+.history-scrollbar::-webkit-scrollbar-thumb {
+  background: #fff;
+  border: 2px solid #000;
+  border-radius: 999px;
+}
+
+.history-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #d4d4d8;
+}
