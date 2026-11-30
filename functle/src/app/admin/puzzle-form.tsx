@@ -47,8 +47,9 @@ export function PuzzleForm({ initial }: { initial: PuzzleFormValues }) {
     undefined,
   );
 
-  const set = (key: keyof PuzzleFormValues) => (e: { target: { value: string } }) =>
+  const set = (key: keyof PuzzleFormValues) => (e: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [key]: e.target.value }));
+  };
 
   const start = { x: num(values.startX), y: num(values.startY) };
   const end = { x: num(values.endX), y: num(values.endY) };
@@ -109,7 +110,9 @@ export function PuzzleForm({ initial }: { initial: PuzzleFormValues }) {
           <input
             className={`${input} font-mono`}
             value={solution}
-            onChange={(e) => setSolution(e.target.value)}
+            onChange={(e) => {
+              setSolution(e.target.value);
+            }}
             placeholder="10*sin(pi*x/20)"
             autoComplete="off"
           />

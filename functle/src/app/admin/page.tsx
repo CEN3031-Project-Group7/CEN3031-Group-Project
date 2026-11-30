@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { puzzleStats } from "@/lib/puzzle-stats";
 import { todayUTC } from "@/lib/puzzles";
+import { ActionButton } from "./action-button";
 import { deletePuzzle } from "./actions";
 import { AdminNav } from "./admin-nav";
 import { PuzzleForm } from "./puzzle-form";
@@ -111,12 +112,7 @@ export default async function AdminPage() {
                         <Link href={`/admin/puzzles/${p.id}`} className="border px-2">
                           Edit
                         </Link>
-                        <form action={deletePuzzle}>
-                          <input type="hidden" name="id" value={p.id} />
-                          <button type="submit" className="border px-2">
-                            Delete
-                          </button>
-                        </form>
+                        <ActionButton action={deletePuzzle} fields={{ id: p.id }} label="Delete" />
                       </div>
                     )}
                   </td>

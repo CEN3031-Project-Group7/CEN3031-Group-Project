@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { setUserRole } from "../actions";
+import { ActionButton } from "../action-button";
 import { AdminNav } from "../admin-nav";
 
 export default async function AdminUsersPage() {
@@ -55,13 +56,11 @@ export default async function AdminUsersPage() {
                     {isMe ? (
                       <span className="opacity-70">you</span>
                     ) : (
-                      <form action={setUserRole}>
-                        <input type="hidden" name="user_id" value={u.id} />
-                        <input type="hidden" name="role" value={newRole} />
-                        <button type="submit" className="border px-2">
-                          {newRole === "admin" ? "Make admin" : "Remove admin"}
-                        </button>
-                      </form>
+                      <ActionButton
+                        action={setUserRole}
+                        fields={{ user_id: u.id, role: newRole }}
+                        label={newRole === "admin" ? "Make admin" : "Remove admin"}
+                      />
                     )}
                   </td>
                 </tr>
