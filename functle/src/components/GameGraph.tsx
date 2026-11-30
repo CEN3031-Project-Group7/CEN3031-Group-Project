@@ -24,7 +24,7 @@ import {
 
 extend({ Graphics });
 
-const LABEL_STYLE = { fill: 0x94a3b8, fontSize: 12, fontFamily: "Arial" };
+const LABEL_STYLE = { fill: 0x94a3b8, fontSize: 12, fontFamily: ["SF Pro Text", "SF Pro Display", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"] };
 
 // Draws gridlines, axes, and the tick numbers
 function drawGrid(graphics: Graphics) {

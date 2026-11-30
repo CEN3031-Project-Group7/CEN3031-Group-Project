@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --graph-toolbar-space: 48px;
+  --graph-history-space: 304px;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -8,8 +10,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-sans);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,11 +24,15 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .graph-section {
-  padding-top: 48px;
+  padding-top: var(--graph-toolbar-space);
+}
+
+.graph-section-with-history {
+  padding-bottom: var(--graph-history-space);
 }
 
 .graph-frame {
@@ -35,6 +41,10 @@ body {
 }
 
 @media (min-width: 1024px) {
+  .calculator-panel {
+    transform: translateY(calc((var(--graph-toolbar-space) - var(--graph-history-space)) / 2));
+  }
+
   .graph-section {
     container-type: size;
   }
@@ -66,4 +76,9 @@ body {
 
   /* intrinsic size comes from the canvas width/height attributes */
   object-fit: contain;
+}
+
+/* Keep code samples in the same typeface as the rest of the interface. */
+code, pre, kbd, samp {
+  font-family: inherit;
 }

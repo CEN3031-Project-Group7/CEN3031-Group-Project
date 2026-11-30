@@ -107,6 +107,7 @@ export async function getTodaysPuzzleData():
 
   return {
     id: puzzle.id,
+    puzzleDate: puzzle.puzzle_date,
     startPoint: {
       x: start_x,
       y: start_y,

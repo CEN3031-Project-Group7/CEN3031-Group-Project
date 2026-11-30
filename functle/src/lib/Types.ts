@@ -34,6 +34,7 @@ export type Obstacle = CircleObstacle | RectangleObstacle;
 
 export interface PuzzleData {
   id: number;
+  puzzleDate: string;
   obstacles: Obstacle[];
   startPoint: MathPoint;
   endPoint: MathPoint;

@@ -1,0 +1,68 @@
+<style>
+#history-options .preview { min-height: 355px; padding: 24px; box-sizing: border-box; background: #000; color: #fff; font: 14px/1.5 Arial, sans-serif; }
+#history-options .grid-preview { height: 84px; position: relative; border: 1px solid #29333f; margin-bottom: 22px; background-image: linear-gradient(#18212b 1px,transparent 1px),linear-gradient(90deg,#18212b 1px,transparent 1px); background-size: 40px 28px; }
+#history-options .grid-preview span { position:absolute; left:16px; bottom:12px; color:#a1a1aa; font:12px monospace; background:#000; padding:0 5px; }
+#history-options h3 { margin:0; font-size:12px; font-weight:500; text-transform:uppercase; letter-spacing:1.4px; color:#a1a1aa; }
+#history-options .heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+#history-options .count { color:#a1a1aa; font-size:12px; }
+#history-options code { font:14px/1.5 monospace; overflow-wrap:anywhere; }
+#history-options ol { padding:0; margin:0; list-style:none; }
+#history-options .row { display:flex; align-items:center; gap:16px; padding:var(--row-gap,10px) 0; border-bottom:1px solid #262626; }
+#history-options .number { color:#71717a; width:20px; font:12px monospace; flex-shrink:0; }
+#history-options .latest { margin-left:auto; color:#a1a1aa; font-size:12px; }
+#history-options .invalid { color:#fda4af; font-size:12px; margin-left:auto; }
+#history-options .chips { display:flex; flex-wrap:wrap; gap:8px; }
+#history-options .chip { border:1px solid #3f3f46; border-radius:6px; padding:8px 12px; }
+#history-options .chip.invalid-chip { border-color:#713440; }
+#history-options details { border-top:1px solid #3f3f46; }
+#history-options summary { padding:12px 0; display:list-item; font-size:14px; }
+#history-options summary span { color:#a1a1aa; float:right; }
+@media(max-width:450px){ #history-options .preview{padding:16px;min-height:390px;} #history-options .latest{display:none;} }
+</style>
+<div id="history-options" class="viz-carousel viz-dotted-background" aria-label="Function history designs">
+  <section data-variant="Minimal list" aria-label="Minimal history list">
+    <div class="preview" aria-label="Minimal list spacing">
+      <div class="grid-preview" role="img" aria-label="Bottom portion of the graph"><span>Graph</span></div>
+      <div class="heading"><h3>Function history</h3><span class="count">3 attempts</span></div>
+      <ol>
+        <li class="row"><span class="number">03</span><code>f(x) = 0.02*x*(40-x)</code><span class="latest">Latest</span></li>
+        <li class="row"><span class="number">02</span><code>f(x) = sin(x)</code></li>
+        <li class="row"><span class="number">01</span><code>f(x) = x +</code><span class="invalid">Invalid</span></li>
+      </ol>
+    </div>
+  </section>
+  <section data-variant="Compact chips" aria-label="Compact history chips" hidden>
+    <div class="preview" aria-label="Compact chips spacing">
+      <div class="grid-preview" role="img" aria-label="Bottom portion of the graph"><span>Graph</span></div>
+      <div class="heading"><h3>Recent functions</h3><span class="count">Newest first</span></div>
+      <ol class="chips">
+        <li class="chip"><code>0.02*x*(40-x)</code></li>
+        <li class="chip"><code>sin(x)</code></li>
+        <li class="chip invalid-chip"><code>x +</code> <span class="invalid">Invalid</span></li>
+      </ol>
+    </div>
+  </section>
+  <section data-variant="Collapsible log" aria-label="Collapsible history log" hidden>
+    <div class="preview" aria-label="Collapsible log spacing">
+      <div class="grid-preview" role="img" aria-label="Bottom portion of the graph"><span>Graph</span></div>
+      <details open>
+        <summary>Function history <span>3 attempts</span></summary>
+        <ol>
+          <li class="row"><span class="number">03</span><code>f(x) = 0.02*x*(40-x)</code></li>
+          <li class="row"><span class="number">02</span><code>f(x) = sin(x)</code></li>
+          <li class="row"><span class="number">01</span><code>f(x) = x +</code><span class="invalid">Invalid</span></li>
+        </ol>
+      </details>
+    </div>
+  </section>
+</div>
+<script>
+const historyRoot = document.getElementById('history-options');
+if (globalThis.Tweak) {
+  historyRoot.querySelectorAll('.preview').forEach(preview => {
+    const state = { spacing: 10 };
+    const tweak = new Tweak({ container: preview, onChange: () => preview.style.setProperty('--row-gap', state.spacing + 'px') });
+    tweak.addSlider(state, 'spacing', {label:'Row spacing', min:6, max:16, unit:'px'});
+  });
+}
+</script>

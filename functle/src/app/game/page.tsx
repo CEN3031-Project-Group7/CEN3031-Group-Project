@@ -43,6 +43,7 @@ export default async function GameGraph() {
       {/* this is the entire game interface, including the graph and the function input */}
       <Game
         puzzleId={puzzle.id}
+        puzzleDate={puzzle.puzzleDate}
         obstacles={puzzle.obstacles}
         startPoint={puzzle.startPoint}
         endPoint={puzzle.endPoint}
