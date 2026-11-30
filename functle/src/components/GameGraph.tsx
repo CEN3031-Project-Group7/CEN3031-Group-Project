@@ -223,9 +223,10 @@ export default function GameGraph({
   );
 
   const drawEndpointMarkers = useCallback(
-  (graphics: Graphics) =>
-    drawEndpoints(graphics, startPoint, endPoint),
-  [startPoint, endPoint]
+    (graphics: Graphics) => {
+      drawEndpoints(graphics, startPoint, endPoint);
+    },
+    [startPoint, endPoint]
   );
   return (
     <div className="game-graph">
