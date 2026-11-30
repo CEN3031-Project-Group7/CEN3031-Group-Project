@@ -61,7 +61,7 @@ export function generateContinuousPathPoints(
   xMax: number,
   step = 0.01
 ): MathPoint[] {
-  const MAX_DEPTH = 12;
+  const MAX_DEPTH = 75;
   const MAX_EVALUATIONS = 100_000;
   const INTERPOLATION_TOLERANCE = 0.001;
   const LENGTH_TOLERANCE = 0.00001;
@@ -225,11 +225,8 @@ export function generateContinuousPathPoints(
 
     // Reject paths that cannot be reliably approximated.
     if (depth >= MAX_DEPTH) {
-      throw new Error(
-        "Function may be discontinuous along the path"
-      );
+      throw new Error("Path approximation failed to converge");
     }
-
     // Subdivide at the midpoint.
     const midpoint = probes[1];
 

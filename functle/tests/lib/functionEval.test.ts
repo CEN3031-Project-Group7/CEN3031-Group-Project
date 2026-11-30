@@ -133,20 +133,21 @@ describe("generateGraphPoints", () => {
   });
 
   test("includes the exact endpoint despite floating-point rounding", () => {
-  const points = generateGraphPoints("x", 0.01, 0.07, 0.01);
+    const points = generateGraphPoints("x", 0.01, 0.07, 0.01);
 
-  expect(points[0].x).toBe(0.01);
-  expect(points.at(-1)?.x).toBe(0.07);
-  expect(points.at(-1)?.y).toBe(0.07);
-});
+    expect(points[0].x).toBe(0.01);
+    expect(points.at(-1)?.x).toBe(0.07);
+    expect(points.at(-1)?.y).toBe(0.07);
+  });
 
   // Visualization still returns a flat list; segment tracking is a separate feature.
   test.todo("preserves graph segment breaks across discontinuities");
 });
 
 describe("generateContinuousPathPoints", () => {
-  const discontinuityError =
-    /Function is undefined along the path|Function may be discontinuous along the path/;
+  // A discontinuous path can be rejected by any of these numerical safeguards.
+  const pathRejectionError =
+    /^(?:Function is undefined along the path|Path approximation failed to converge|Path exceeds maximum evaluation count|Insufficient numerical sampling precision)$/;
 
   test.each([
     { expression: "x", xMin: 0, xMax: 10 },
@@ -168,6 +169,50 @@ describe("generateContinuousPathPoints", () => {
       .toBe(true);
   });
 
+  test.each([2, 3, 4, 5, 6, 7, 8])(
+    "accepts x^(1/%i) with a vertical tangent at the starting endpoint",
+    (degree) => {
+      const points = generateContinuousPathPoints(`x^(1/${degree})`, 0, 1);
+
+      expect(points[0]).toEqual({ x: 0, y: 0 });
+      expect(points.at(-1)).toEqual({ x: 1, y: 1 });
+      expect(points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)))
+        .toBe(true);
+
+      for (let i = 1; i < points.length; i++) {
+        expect(points[i].x).toBeGreaterThan(points[i - 1].x);
+        expect(points[i].y).toBeGreaterThanOrEqual(points[i - 1].y);
+        expect(points[i].y).toBeCloseTo(points[i].x ** (1 / degree), 10);
+      }
+    }
+  );
+
+  test.each([3, 5])(
+    "accepts (1-x)^(1/%i) with a vertical tangent at the ending endpoint",
+    (degree) => {
+      const points = generateContinuousPathPoints(`(1-x)^(1/${degree})`, 0, 1);
+
+      expect(points[0]).toEqual({ x: 0, y: 1 });
+      expect(points.at(-1)).toEqual({ x: 1, y: 0 });
+      expect(points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)))
+        .toBe(true);
+
+      for (let i = 1; i < points.length; i++) {
+        expect(points[i].x).toBeGreaterThan(points[i - 1].x);
+        expect(points[i].y).toBeLessThanOrEqual(points[i - 1].y);
+      }
+    }
+  );
+
+  test("reports nonconvergence when a continuous path exceeds the current depth limit", () => {
+    // This function is continuous, but the current numerical tolerance and
+    // depth budget cannot resolve its vertical tangent. This tests the
+    // existing safeguard, not a mathematical discontinuity.
+    expect(() =>
+      generateContinuousPathPoints("x^(1/10)", 0, 1)
+    ).toThrow("Path approximation failed to converge");
+  });
+
   test("rejects a singularity at the starting endpoint", () => {
     expect(() =>
       generateContinuousPathPoints("1/x", 0, 1)
@@ -183,7 +228,7 @@ describe("generateContinuousPathPoints", () => {
   test("rejects an interior singularity at an initial sample", () => {
     expect(() =>
       generateContinuousPathPoints("1/x", -1, 1)
-    ).toThrow(discontinuityError);
+    ).toThrow(pathRejectionError);
   });
 
   test("rejects the reported singularity missed by all fixed-step samples", () => {
@@ -206,7 +251,7 @@ describe("generateContinuousPathPoints", () => {
 
     expect(() =>
       generateContinuousPathPoints(expression, 0, 1)
-    ).toThrow(discontinuityError);
+    ).toThrow(pathRejectionError);
   });
 
   test("rejects a jump discontinuity with finite values", () => {
@@ -215,13 +260,13 @@ describe("generateContinuousPathPoints", () => {
 
     expect(() =>
       generateContinuousPathPoints(expression, 0, 1)
-    ).toThrow(discontinuityError);
+    ).toThrow(pathRejectionError);
   });
 
   test("rejects a tangent asymptote between samples", () => {
     expect(() =>
       generateContinuousPathPoints("tan(x)", 0, 3)
-    ).toThrow(discontinuityError);
+    ).toThrow(pathRejectionError);
   });
 
   test("rejects complex-valued portions of the path", () => {
@@ -258,12 +303,12 @@ describe("generateContinuousPathPoints", () => {
     }
   });
 
-  test("subdivides curved segments beyond the initial midpoint samples", () => {
-    // One initial segment: its endpoints and midpoint are insufficient
-    // to approximate this parabola to the configured tolerances.
+  test("subdivides curved segments beyond the initial interior probes", () => {
+    // One initial segment: its endpoints and three interior probes are
+    // insufficient to approximate this parabola to the configured tolerances.
     const points = generateContinuousPathPoints("x^2", 0, 1, 1);
 
-    expect(points.length).toBeGreaterThan(3);
+    expect(points.length).toBeGreaterThan(5);
     expect(points[0]).toEqual({ x: 0, y: 0 });
     expect(points.at(-1)).toEqual({ x: 1, y: 1 });
 
@@ -306,13 +351,14 @@ describe("generateContinuousPathPoints", () => {
   test("detects oscillations hidden between midpoint samples", () => {
     const points = generateContinuousPathPoints("sin(200*pi*x)", 0, 1);
 
-    const maxY = Math.max(...points.map((point) => point.y));
-    const minY = Math.min(...points.map((point) => point.y));
+    const maxY = points.reduce((max, point) => Math.max(max, point.y), -Infinity);
+    const minY = points.reduce((min, point) => Math.min(min, point.y), Infinity);
 
     expect(maxY).toBeGreaterThan(0.99);
     expect(minY).toBeLessThan(-0.99);
 
-    expect(points.length).toBeGreaterThan(201);
+    // 100 initial segments with three interior probes give 401 points.
+    expect(points.length).toBeGreaterThan(401);
   });
 
   test("rejects excessive initial sample counts", () => {
