@@ -91,7 +91,7 @@ describe("Game integration - mathematical coordinates", () => {
   });
 
   test("shows an empty history until a non-empty function is submitted", () => {
-    render(<Game obstacles={[]} />);
+    renderGame();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Function" }), {
       target: { value: "x^2" },
@@ -103,10 +103,18 @@ describe("Game integration - mathematical coordinates", () => {
 
     expect(screen.queryByRole("list", { name: "Submitted functions" })).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    submitExpression("x");
+    const history = screen.getByRole("list", { name: "Submitted functions" });
+    expect(within(history).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(history).getByText("f(x) = x")).toBeInTheDocument();
+
+    submitExpression("   ");
+    expect(within(history).getAllByRole("listitem")).toHaveLength(1);
   });
 
   test("keeps repeated and invalid submissions in history, newest first", () => {
-    render(<Game obstacles={[]} />);
+    renderGame({ endPoint: { x: 10, y: 100 } });
 
     submitExpression("x^2");
     const validPoints = getGraphPoints();
@@ -123,6 +131,7 @@ describe("Game integration - mathematical coordinates", () => {
     expect(entries[2]).toHaveTextContent("f(x) = x^2");
     expect(within(history).getAllByText("Invalid expression")).toHaveLength(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText(/Path Distance:/)).toBeInTheDocument();
   });
 
   test("passes the start and end points UNCHANGED to the loader", () => {
@@ -257,6 +266,12 @@ describe("Game integration - mathematical coordinates", () => {
     expect(getGraphPoints()).toEqual(
       generateGraphPoints("x^2")
     );
+
+    // History validity means graphable, not a successful puzzle solution.
+    const history = screen.getByRole("list", { name: "Submitted functions" });
+    const entry = within(history).getByRole("listitem");
+    expect(entry).toHaveTextContent("f(x) = x^2");
+    expect(within(entry).queryByText("Invalid expression")).not.toBeInTheDocument();
   });
 
   test("plots an unsuccessful path and clears the previous distance", () => {
@@ -317,10 +332,104 @@ describe("Game integration - mathematical coordinates", () => {
   });
 
   test("rejects a function that is undefined at a sampled position", () => {
-    renderGame();
+    // Both endpoints match, so rejection cannot be due to endpoint validation.
+    renderGame({
+      startPoint: { x: 0, y: -0.2 },
+      endPoint: { x: 10, y: 0.2 },
+    });
     submitExpression("1/(x-5)");
+
+    // Adaptive refinement may detect nonconvergence before sampling the pole.
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Function is undefined along the path"
+      /Function is undefined along the path|Function may be discontinuous along the path/
     );
+    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+  });
+
+  test.each([0.005, 0.0051])(
+    "rejects a singularity at x=%p between fixed samples despite matching endpoints",
+    (pole) => {
+      const expression = `1/(x-${pole})`;
+      renderGame({
+        startPoint: { x: 0, y: 1 / -pole },
+        endPoint: { x: 1, y: 1 / (1 - pole) },
+      });
+
+      submitExpression(expression);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /Function is undefined along the path|Function may be discontinuous along the path/
+      );
+      expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+      expect(getGraphPoints()).toEqual(generateGraphPoints(expression));
+
+      // A graphable expression remains valid in history even if its path fails.
+      const history = screen.getByRole("list", { name: "Submitted functions" });
+      const entry = within(history).getByRole("listitem");
+      expect(entry).toHaveTextContent(`f(x) = ${expression}`);
+      expect(within(entry).queryByText("Invalid expression")).not.toBeInTheDocument();
+    }
+  );
+
+  test("rejects a finite jump discontinuity with matching endpoints", () => {
+    renderGame({
+      startPoint: { x: 0, y: -1 },
+      endPoint: { x: 1, y: 0 },
+    });
+
+    submitExpression("floor(x-0.123)");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Function is undefined along the path|Function may be discontinuous along the path/
+    );
+    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+  });
+
+  test("clears an existing distance after a discontinuity and recovers on a valid submission", () => {
+    renderGame({ endPoint: { x: 1, y: 1 } });
+
+    submitExpression("x");
+    expect(getDisplayedDistance()).toBeCloseTo(Math.SQRT2, 2);
+
+    // The discontinuous expression still passes through (0,0) and (1,1).
+    const expression = "x + x*(1-x)/(x-0.005)";
+    submitExpression(expression);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Function is undefined along the path|Function may be discontinuous along the path/
+    );
+    expect(screen.queryByText(/Path Distance:/)).not.toBeInTheDocument();
+
+    submitExpression("x");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(getDisplayedDistance()).toBeCloseTo(Math.SQRT2, 2);
+
+    const history = screen.getByRole("list", { name: "Submitted functions" });
+    const entries = within(history).getAllByRole("listitem");
+    expect(entries).toHaveLength(3);
+    expect(entries[0]).toHaveTextContent("f(x) = x");
+    expect(entries[1]).toHaveTextContent(`f(x) = ${expression}`);
+    expect(entries[2]).toHaveTextContent("f(x) = x");
+  });
+
+  test("accepts a steep continuous path with matching endpoints", () => {
+    renderGame({ endPoint: { x: 1, y: 1000 } });
+
+    submitExpression("1000*x");
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(getDisplayedDistance()).toBeCloseTo(Math.hypot(1, 1000), 2);
+  });
+
+  test("allows a discontinuity outside the scored interval", () => {
+    renderGame({
+      startPoint: { x: 0, y: 1 },
+      endPoint: { x: 1, y: 0.5 },
+    });
+
+    submitExpression("1/(x+1)");
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText(/Path Distance:/)).toBeInTheDocument();
   });
 });

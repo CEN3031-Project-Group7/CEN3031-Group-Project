@@ -1,5 +1,8 @@
 import { calculatePathLength } from "@/lib/pathLength";
-import { generateGraphPoints } from "@/lib/functionEval";
+import {
+  generateGraphPoints,
+  generateContinuousPathPoints,
+} from "@/lib/functionEval";
 import { pointsToScreen } from "@/lib/graphTransform";
 import type { MathPoint } from "@/lib/Types";
 
@@ -86,8 +89,44 @@ describe("calculatePathLength", () => {
 
   // Desired behavior for future improvements; these should not run against
   // the existing implementation until it is updated.
-  test.todo("includes exact fractional start/end coordinates not on the sample grid");
+  test.todo("interpolates missing fractional boundaries when given pre-sampled points");
   test.todo("rejects nonfinite start/end coordinates");
-  test.todo("rejects or separates discontinuous function branches");
+  // Discontinuity rejection is tested in functionEval and Game integration.\n  // This function only receives points, not the original expression.
   test.todo("distinguishes an invalid nonempty interval from a true zero-length path");
+});
+
+describe("calculatePathLength with adaptive path samples", () => {
+  test("calculates the exact length of a steep continuous line", () => {
+    const points = generateContinuousPathPoints("1000*x", 0, 1);
+
+    expect(calculatePathLength(points, 0, 1)).toBeCloseTo(Math.hypot(1, 1000), 5);
+  });
+
+  test("accurately approximates the arc length of a parabola", () => {
+    const points = generateContinuousPathPoints("x^2", 0, 1);
+    const exact = Math.sqrt(5) / 2 + Math.asinh(2) / 4;
+
+    expect(calculatePathLength(points, 0, 1)).toBeCloseTo(exact, 4);
+  });
+
+  test("measures the length of a path with a continuous corner", () => {
+    const points = generateContinuousPathPoints("abs(x)", -1, 1);
+
+    expect(calculatePathLength(points, -1, 1)).toBeCloseTo(2 * Math.SQRT2);
+  });
+
+  test("includes exact fractional endpoints supplied by the sampler", () => {
+    const startX = 0.125;
+    const endX = 0.378;
+    const points = generateContinuousPathPoints("x", startX, endX);
+
+    expect(calculatePathLength(points, startX, endX))
+      .toBeCloseTo((endX - startX) * Math.SQRT2, 8);
+  });
+
+  test("accepts adaptive samples with reversed requested boundaries", () => {
+    const points = generateContinuousPathPoints("2*x+1", 0, 2);
+
+    expect(calculatePathLength(points, 2, 0)).toBeCloseTo(2 * Math.sqrt(5));
+  });
 });

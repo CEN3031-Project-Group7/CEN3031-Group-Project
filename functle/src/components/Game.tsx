@@ -5,7 +5,7 @@ import { useState } from "react";
 import FunctionInput from "@/components/FunctionInput";
 import GameGraphLoader from "@/components/GameGraphLoader";
 import type { MathPoint, Obstacle } from "@/lib/Types";
-import { generateGraphPoints } from "@/lib/functionEval";
+import { generateGraphPoints, generateContinuousPathPoints } from "@/lib/functionEval";
 import { calculatePathLength } from "@/lib/pathLength";
 
 interface GameProps {
@@ -23,6 +23,8 @@ export default function Game({ obstacles, startPoint, endPoint, }: GameProps) {
   >([]);
 
 function handleFunctionSubmit(expression: string) {
+  const trimmedExpression = expression.trim();
+  let valid = false;
   try {
     // Verify level endpoints
     const coordinates = [startPoint.x, startPoint.y, endPoint.x, endPoint.y,];
@@ -49,18 +51,14 @@ function handleFunctionSubmit(expression: string) {
     }
 
     setPoints(mathPoints);
+    valid = true;
 
-    // Generate higher-resolution points for path length
-    const step = 0.01;
-
-    const pathPoints = generateGraphPoints(expression, left.x, right.x, step);
-
-    // Reject paths missing any sampled values.
-    const expectedCount = Math.ceil((right.x - left.x) / step) + 1;
-
-    if (pathPoints.length !== expectedCount) {
-      throw new Error("Function is undefined along the path");
-    }
+    // Generate and validate adaptive path samples.
+    const pathPoints = generateContinuousPathPoints(
+      expression,
+      left.x,
+      right.x
+    );
 
     const firstPoint = pathPoints[0];
     const lastPoint = pathPoints[pathPoints.length - 1];
@@ -96,7 +94,13 @@ function handleFunctionSubmit(expression: string) {
     setPathDistance(null);
     setError(error instanceof Error ? error.message : "Invalid mathematical expression");
   }
-
+    // function history
+  if (trimmedExpression) {
+    setHistory((previous) => [
+      { expression: trimmedExpression, valid },
+      ...previous,
+    ]);
+  }
 }
 
   return (

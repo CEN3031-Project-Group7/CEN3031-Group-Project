@@ -1,9 +1,8 @@
 import Image from "next/image";
 import { AuthLinks } from "@/components/auth-links";
 import Game from "@/components/Game";
-import { getFirstPuzzleData } from "@/lib/puzzles";
+import { getTodaysPuzzleData } from "@/lib/puzzles";
 import { notFound } from "next/navigation";
-import { getObstaclesForTodaysPuzzle } from "@/lib/obstacles";
 
 // puzzle rows are database-backed; never serve a prerendered snapshot
 export const dynamic = "force-dynamic";
@@ -19,7 +18,7 @@ export const dynamic = "force-dynamic";
 // });
 
 export default async function GameGraph() {
-  const puzzle = await getFirstPuzzleData();
+  const puzzle = await getTodaysPuzzleData();
 
   if (!puzzle) {
     notFound();

@@ -1,12 +1,18 @@
 import { createClient } from "@/lib/supabase/server";
+import { circleRowToObstacle, rectRowToObstacle } from "@/lib/obstacleRows";
+import type { Obstacle, PuzzleData } from "@/lib/Types";
 
-// the db switches puzzles at midnight UTC, so we use the UTC date here too
+// The database switches puzzles at midnight UTC.
 export function todayUTC(now = new Date()) {
   return now.toISOString().slice(0, 10);
 }
 
-// today's puzzle, or the latest one before it if there's none for today.
-// the date filter matters for admins, rls lets them see future puzzles
+/**
+ * Retrieves today's puzzle, or the latest previously released
+ * puzzle if there is none for today.
+ *
+ * The date filter prevents admins from receiving future puzzles.
+ */
 export async function getTodaysPuzzle() {
   const supabase = await createClient();
 
@@ -19,24 +25,26 @@ export async function getTodaysPuzzle() {
     .maybeSingle();
 
   if (error) {
-    console.error("[puzzles] failed to load today's puzzle:", error.message);
+    console.error(
+      "[puzzles] failed to load today's puzzle:",
+      error.message
+    );
     return null;
   }
   return data;
 }
-import {
-  circleRowToObstacle,
-  rectRowToObstacle,
-} from "@/lib/obstacleRows";
 
-import type { Obstacle, PuzzleData } from "@/lib/Types";
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
 
 /**
- * Retrieves the first puzzle and its associated obstacles.
+ * Retrieves today's puzzle and its associated obstacles.
+ *
  * Endpoints and obstacles use mathematical coordinates.
  * Screen transformations occur during rendering.
  */
-export async function getFirstPuzzleData():
+export async function getTodaysPuzzleData():
   Promise<PuzzleData | null> {
 
   if (
@@ -47,39 +55,29 @@ export async function getFirstPuzzleData():
     return null;
   }
 
-  const supabase = await createClient();
+  // Reuse the existing daily puzzle selection logic.
+  const puzzle = await getTodaysPuzzle();
 
-  // Retrieve puzzle ID and endpoints
-  const { data: puzzle, error: puzzleError } = await supabase
-    .from("puzzles")
-    .select("id, start_x, start_y, end_x, end_y")
-    .order("id", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (puzzleError || !puzzle) {
-    console.error(
-      "Failed to load puzzle:",
-      puzzleError?.message
-    );
+  if (!puzzle) {
     return null;
   }
 
-  const coordinates = [
-    puzzle.start_x,
-    puzzle.start_y,
-    puzzle.end_x,
-    puzzle.end_y,
-  ];
+  const { start_x, start_y, end_x, end_y } = puzzle;
 
-  if (!coordinates.every(
-    (value) => typeof value === "number" && Number.isFinite(value)
-  )) {
+  // Validate endpoint coordinates.
+  if (
+    !isFiniteNumber(start_x) ||
+    !isFiniteNumber(start_y) ||
+    !isFiniteNumber(end_x) ||
+    !isFiniteNumber(end_y)
+  ) {
     console.error("Invalid puzzle endpoint coordinates");
     return null;
   }
 
-  // Retrieve obstacles associated with this puzzle
+  const supabase = await createClient();
+
+  // Retrieve obstacles associated with the selected puzzle.
   const [circles, rects] = await Promise.all([
     supabase
       .from("obstacle_circles")
@@ -110,12 +108,12 @@ export async function getFirstPuzzleData():
   return {
     id: puzzle.id,
     startPoint: {
-      x: puzzle.start_x,
-      y: puzzle.start_y,
+      x: start_x,
+      y: start_y,
     },
     endPoint: {
-      x: puzzle.end_x,
-      y: puzzle.end_y,
+      x: end_x,
+      y: end_y,
     },
     obstacles,
   };

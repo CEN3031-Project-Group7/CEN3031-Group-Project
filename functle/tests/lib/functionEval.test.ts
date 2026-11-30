@@ -1,4 +1,7 @@
-import { generateGraphPoints } from "@/lib/functionEval";
+import {
+  generateGraphPoints,
+  generateContinuousPathPoints,
+} from "@/lib/functionEval";
 
 describe("generateGraphPoints", () => {
   test.each([NaN, Infinity, -Infinity])(
@@ -137,6 +140,178 @@ describe("generateGraphPoints", () => {
   expect(points.at(-1)?.y).toBe(0.07);
 });
 
-  // This needs segment tracking, not simply filtering nonfinite samples.
-  test.todo("marks or rejects a path that crosses a discontinuity");
+  // Visualization still returns a flat list; segment tracking is a separate feature.
+  test.todo("preserves graph segment breaks across discontinuities");
+});
+
+describe("generateContinuousPathPoints", () => {
+  const discontinuityError =
+    /Function is undefined along the path|Function may be discontinuous along the path/;
+
+  test.each([
+    { expression: "x", xMin: 0, xMax: 10 },
+    { expression: "5", xMin: -1, xMax: 1 },
+    { expression: "x^2", xMin: 0, xMax: 10 },
+    { expression: "1000*x", xMin: 0, xMax: 1 },
+    { expression: "sin(x)", xMin: 0, xMax: 10 },
+    { expression: "sqrt(x)", xMin: 0, xMax: 10 },
+    { expression: "abs(x)", xMin: -1, xMax: 1 },
+    // The pole at -1 lies outside the scoring interval.
+    { expression: "1/(x+1)", xMin: 0, xMax: 1 },
+  ])("accepts $expression on [$xMin, $xMax]", ({ expression, xMin, xMax }) => {
+    const points = generateContinuousPathPoints(expression, xMin, xMax);
+
+    expect(points.length).toBeGreaterThanOrEqual(2);
+    expect(points[0].x).toBe(xMin);
+    expect(points.at(-1)?.x).toBe(xMax);
+    expect(points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)))
+      .toBe(true);
+  });
+
+  test("rejects a singularity at the starting endpoint", () => {
+    expect(() =>
+      generateContinuousPathPoints("1/x", 0, 1)
+    ).toThrow("Function is undefined along the path");
+  });
+
+  test("rejects a singularity at the ending endpoint", () => {
+    expect(() =>
+      generateContinuousPathPoints("1/(x-0.01)", 0, 0.01)
+    ).toThrow("Function is undefined along the path");
+  });
+
+  test("rejects an interior singularity at an initial sample", () => {
+    expect(() =>
+      generateContinuousPathPoints("1/x", -1, 1)
+    ).toThrow(discontinuityError);
+  });
+
+  test("rejects the reported singularity missed by all fixed-step samples", () => {
+    const expression = "1/(x-0.005)";
+    const fixedPoints = generateGraphPoints(expression, 0, 1, 0.01);
+
+    // The previous sample-count check would have accepted this path.
+    expect(fixedPoints).toHaveLength(101);
+    expect(fixedPoints.every(({ y }) => Number.isFinite(y))).toBe(true);
+
+    expect(() =>
+      generateContinuousPathPoints(expression, 0, 1)
+    ).toThrow("Function is undefined along the path");
+  });
+
+  test("rejects an off-midpoint singularity that requires refinement", () => {
+    const expression = "1/(x-0.0051)";
+
+    expect(generateGraphPoints(expression, 0, 1, 0.005)).toHaveLength(201);
+
+    expect(() =>
+      generateContinuousPathPoints(expression, 0, 1)
+    ).toThrow(discontinuityError);
+  });
+
+  test("rejects a jump discontinuity with finite values", () => {
+    const expression = "floor(x-0.123)";
+    expect(generateGraphPoints(expression, 0, 1, 0.01)).toHaveLength(101);
+
+    expect(() =>
+      generateContinuousPathPoints(expression, 0, 1)
+    ).toThrow(discontinuityError);
+  });
+
+  test("rejects a tangent asymptote between samples", () => {
+    expect(() =>
+      generateContinuousPathPoints("tan(x)", 0, 3)
+    ).toThrow(discontinuityError);
+  });
+
+  test("rejects complex-valued portions of the path", () => {
+    expect(() =>
+      generateContinuousPathPoints("sqrt(x)", -1, 1)
+    ).toThrow("Function is undefined along the path");
+  });
+
+  test("rejects expressions that cannot be evaluated", () => {
+    expect(() =>
+      generateContinuousPathPoints("unknownVariable + x", 0, 1)
+    ).toThrow("Function is undefined along the path");
+  });
+
+  test("rejects invalid syntax", () => {
+    expect(() => generateContinuousPathPoints("x +", 0, 1)).toThrow();
+  });
+
+  test.each(["", "   "])("rejects empty expression %p", (expression) => {
+    expect(() =>
+      generateContinuousPathPoints(expression, 0, 1)
+    ).toThrow("Expression cannot be empty");
+  });
+
+  test("preserves exact fractional endpoints and strictly increasing x values", () => {
+    const points = generateContinuousPathPoints("x^2", 0.125, 0.378);
+
+    expect(points[0]).toEqual({ x: 0.125, y: 0.125 ** 2 });
+    expect(points.at(-1)?.x).toBe(0.378);
+    expect(points.at(-1)?.y).toBeCloseTo(0.378 ** 2);
+
+    for (let i = 1; i < points.length; i++) {
+      expect(points[i].x).toBeGreaterThan(points[i - 1].x);
+    }
+  });
+
+  test("subdivides curved segments beyond the initial midpoint samples", () => {
+    // One initial segment: its endpoints and midpoint are insufficient
+    // to approximate this parabola to the configured tolerances.
+    const points = generateContinuousPathPoints("x^2", 0, 1, 1);
+
+    expect(points.length).toBeGreaterThan(3);
+    expect(points[0]).toEqual({ x: 0, y: 0 });
+    expect(points.at(-1)).toEqual({ x: 1, y: 1 });
+
+    for (let i = 1; i < points.length; i++) {
+      expect(points[i].x).toBeGreaterThan(points[i - 1].x);
+      expect(points[i].y).toBeCloseTo(points[i].x ** 2);
+    }
+  });
+
+  test.each([0, -1, NaN, Infinity, -Infinity])(
+    "rejects invalid step size %p",
+    (step) => {
+      expect(() =>
+        generateContinuousPathPoints("x", 0, 1, step)
+      ).toThrow("Invalid sampling range");
+    }
+  );
+
+  test.each([NaN, Infinity, -Infinity])(
+    "rejects nonfinite boundaries %p",
+    (boundary) => {
+      expect(() =>
+        generateContinuousPathPoints("x", boundary, 1)
+      ).toThrow("Invalid sampling range");
+      expect(() =>
+        generateContinuousPathPoints("x", 0, boundary)
+      ).toThrow("Invalid sampling range");
+    }
+  );
+
+  test("rejects reversed or equal bounds", () => {
+    expect(() =>
+      generateContinuousPathPoints("x", 1, 0)
+    ).toThrow("Invalid sampling range");
+    expect(() =>
+      generateContinuousPathPoints("x", 1, 1)
+    ).toThrow("Invalid sampling range");
+  });
+
+  test("rejects excessive initial sample counts", () => {
+    expect(() =>
+      generateContinuousPathPoints("x", 0, 100_000, 0.001)
+    ).toThrow("Sampling range exceeds maximum sample count");
+  });
+
+  test("rejects overflowing initial sample counts", () => {
+    expect(() =>
+      generateContinuousPathPoints("x", 0, 1, Number.MIN_VALUE)
+    ).toThrow("Sampling range exceeds maximum sample count");
+  });
 });
