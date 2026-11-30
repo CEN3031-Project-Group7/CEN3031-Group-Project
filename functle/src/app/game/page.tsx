@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { AuthLinks } from "@/components/auth-links";
 import Game from "@/components/Game";
-import { getObstaclesForTodaysPuzzle } from "@/lib/obstacles";
+import { getTodaysPuzzleData } from "@/lib/puzzles";
+import { notFound } from "next/navigation";
 
 // puzzle rows are database-backed; never serve a prerendered snapshot
 export const dynamic = "force-dynamic";
@@ -17,8 +18,11 @@ export const dynamic = "force-dynamic";
 // });
 
 export default async function GameGraph() {
-  const obstacles = await getObstaclesForTodaysPuzzle();
+  const puzzle = await getTodaysPuzzleData();
 
+  if (!puzzle) {
+    notFound();
+  }
   return (
     <main className="flex min-h-dvh flex-col bg-black px-6 py-4 text-white lg:h-dvh lg:overflow-hidden">
 
@@ -37,8 +41,11 @@ export default async function GameGraph() {
         />
       </header>
       {/* this is the entire game interface, including the graph and the function input */}
-      <Game obstacles={obstacles} />
-
+      <Game
+        obstacles={puzzle.obstacles}
+        startPoint={puzzle.startPoint}
+        endPoint={puzzle.endPoint}
+      />
     </main>
   );
 }

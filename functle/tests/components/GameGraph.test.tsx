@@ -1,123 +1,200 @@
-    import { render, screen } from "@testing-library/react";
-    import "@testing-library/jest-dom";
-    import { Children, isValidElement } from "react";
-    import type { Graphics } from "pixi.js";
+import { render, screen } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import { Children, isValidElement, type ReactNode } from "react";
+import type { Graphics } from "pixi.js";
 
-    import GameGraph from "@/components/GameGraph";
+import GameGraph from "@/components/GameGraph";
+import { toScreen } from "@/lib/graphTransform";
+import { SCALE_X, SCALE_Y } from "@/lib/graphConstants";
+import type { MathPoint, Obstacle } from "@/lib/Types";
 
-    const mockApplication = jest.fn();
-    interface GraphicsLayerProps {
-    draw: (graphics: Graphics) => void;
-    }
+const mockApplication = jest.fn();
 
+interface GraphicsLayerProps {
+  draw: (graphics: Graphics) => void;
+}
 
+// Skip PixiJS ESM/WebGL internals in JSDOM.
+jest.mock("pixi.js", () => ({
+  Graphics: class MockGraphics {},
+  Text: class MockText {},
+}));
 
-    // Mock PixiJS to avoid ESM dependency errors
-    jest.mock("pixi.js", () => ({
-    Graphics: class MockGraphics {},
-    Text: class MockText {},
-    }));
+// Capture graphics layers instead of mounting a real canvas.
+jest.mock("@pixi/react", () => ({
+  Application: (props: { children: ReactNode }) => {
+    mockApplication(props);
+    return <div data-testid="pixi-application" />;
+  },
+  extend: jest.fn(),
+}));
 
-    // Capture the Application's children without rendering them
-    jest.mock("@pixi/react", () => ({
-    Application: (props: { children: React.ReactNode }) => {
-        mockApplication(props);
+function getLayers() {
+  const call = mockApplication.mock.calls.at(-1);
+  if (!call) throw new Error("Application not rendered");
+  return Children.toArray(call[0].children as ReactNode);
+}
 
-        return <div data-testid="pixi-application" />;
-    },
-    extend: jest.fn(),
-    }));
+function drawLayer(index: number, graphics: Graphics): void {
+  const layer = getLayers()[index];
+  if (!isValidElement<GraphicsLayerProps>(layer)) {
+    throw new Error(`Missing graphics layer ${index}`);
+  }
+  layer.props.draw(graphics);
+}
 
+function getDrawCallback(index: number): GraphicsLayerProps["draw"] {
+  const layer = getLayers()[index];
+  if (!isValidElement<GraphicsLayerProps>(layer)) {
+    throw new Error(`Missing graphics layer ${index}`);
+  }
+  return layer.props.draw;
+}
 
-    describe("GameGraph Component", () => {
-        beforeEach(() => {
-            mockApplication.mockClear();
-        });
+function makeGraphics() {
+  return {
+    clear: jest.fn().mockReturnThis(),
+    moveTo: jest.fn().mockReturnThis(),
+    lineTo: jest.fn().mockReturnThis(),
+    ellipse: jest.fn().mockReturnThis(),
+    rect: jest.fn().mockReturnThis(),
+    circle: jest.fn().mockReturnThis(),
+    fill: jest.fn().mockReturnThis(),
+    stroke: jest.fn().mockReturnThis(),
+  };
+}
 
-    test("renders PixiJS application", () => {
-        render(<GameGraph />);
+describe("GameGraph - convert only at the rendering boundary", () => {
+  beforeEach(() => mockApplication.mockClear());
 
-        expect(
-        screen.getByTestId("pixi-application")
-        ).toBeInTheDocument();
+  test("renders the PixiJS application and graph container", () => {
+    const { container } = render(<GameGraph />);
+    expect(screen.getByTestId("pixi-application")).toBeInTheDocument();
+    expect(container.querySelector(".game-graph")).toBeInTheDocument();
+  });
+
+  test("creates four graphics layers: grid, curve, obstacles, endpoints", () => {
+    render(<GameGraph />);
+    const layers = getLayers();
+    expect(layers).toHaveLength(4);
+    layers.forEach((layer) => {
+      expect(isValidElement(layer)).toBe(true);
+      if (isValidElement(layer)) expect(layer.type).toBe("pixiGraphics");
     });
+  });
 
-    test("renders the graph container", () => {
-        const { container } = render(<GameGraph />);
+  test("renders without mathematical points or obstacles", () => {
+    expect(() => render(<GameGraph points={[]} obstacles={[]} />)).not.toThrow();
+  });
 
-        expect(
-        container.querySelector(".game-graph")
-        ).toBeInTheDocument();
-    });
-
-    test("creates three graphics layers", () => {
-        render(<GameGraph />);
-
-        expect(mockApplication).toHaveBeenCalled();
-
-        const props = mockApplication.mock.calls.at(-1)![0];
-
-        const layers = Children.toArray(props.children);
-
-        expect(layers).toHaveLength(3);
-
-        // Verify all three are PixiJS graphics elements
-        layers.forEach((layer) => {
-            expect(isValidElement(layer)).toBe(true);
-
-            if (isValidElement(layer)) {
-            expect(layer.type).toBe("pixiGraphics");
-            }
-        });
-    });
-
-    test("renders without points or obstacles", () => {
-        expect(() =>
-        render(<GameGraph points={[]} obstacles={[]} />)
-        ).not.toThrow();
-    });
-
-    test("updates drawing callback when graph points change", () => {
-    const { rerender } = render(
-        <GameGraph points={[]} obstacles={[]} />
-    );
-
-    // Get the initial line-drawing callback
-    const initialProps = mockApplication.mock.calls.at(-1)![0];
-    const initialLayers = Children.toArray(initialProps.children);
-
-    const initialLineLayer = initialLayers[1];
-
-    expect(isValidElement(initialLineLayer)).toBe(true);
-
-    if (!isValidElement<GraphicsLayerProps>(initialLineLayer)) {
-        throw new Error("Invalid graphics layer");
-    }
-
-    const initialDraw = initialLineLayer.props.draw;
-
-    const points = [
-        { x: 100, y: 200 },
-        { x: 150, y: 250 },
-    ];
-
+  test("updates curve drawing when mathematical input points change", () => {
+    const { rerender } = render(<GameGraph points={[]} obstacles={[]} />);
+    const initial = getDrawCallback(1);
     rerender(
-        <GameGraph points={points} obstacles={[]} />
+      <GameGraph points={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} obstacles={[]} />
     );
+    expect(getDrawCallback(1)).not.toBe(initial);
+  });
 
-    // Get the updated line-drawing callback
-    const updatedProps = mockApplication.mock.calls.at(-1)![0];
-    const updatedLayers = Children.toArray(updatedProps.children);
+  test("converts a mathematical line to screen coordinates just before drawing", () => {
+    const points: MathPoint[] = [
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ];
+    const original = points.map((point) => ({ ...point }));
+    render(<GameGraph points={points} />);
 
-    const updatedLineLayer = updatedLayers[1];
+    const graphics = makeGraphics();
+    drawLayer(1, graphics as unknown as Graphics);
 
-        if (!isValidElement<GraphicsLayerProps>(updatedLineLayer)) {
-        throw new Error("Invalid graphics layer");
-        }
+    const start = toScreen(0, 0);
+    const end = toScreen(1, 1);
+    expect(graphics.moveTo).toHaveBeenCalledWith(start.sx, start.sy);
+    expect(graphics.lineTo).toHaveBeenCalledWith(end.sx, end.sy);
+    expect(graphics.stroke).toHaveBeenCalledTimes(1);
+    expect(points).toEqual(original); // Rendering must not change game-state points.
+  });
 
-    const updatedDraw = updatedLineLayer.props.draw;
+  test("does not draw a curve when fewer than two mathematical points exist", () => {
+    render(<GameGraph points={[{ x: 0, y: 0 }]} />);
+    const graphics = makeGraphics();
+    drawLayer(1, graphics as unknown as Graphics);
+    expect(graphics.clear).toHaveBeenCalled();
+    expect(graphics.moveTo).not.toHaveBeenCalled();
+    expect(graphics.stroke).not.toHaveBeenCalled();
+  });
 
-    // A new points array should create a new callback
-    expect(updatedDraw).not.toBe(initialDraw);
-    });
-    });
+  test("scales a mathematical circle to a pixel ellipse", () => {
+    const obstacle: Obstacle = {
+      shape: "circle", x: 2, y: -3, radius: 1.5,
+    };
+    render(<GameGraph obstacles={[obstacle]} />);
+    const graphics = makeGraphics();
+    drawLayer(2, graphics as unknown as Graphics);
+
+    const { sx, sy } = toScreen(obstacle.x, obstacle.y);
+    expect(graphics.ellipse).toHaveBeenCalledWith(
+      sx, sy, 1.5 * Math.abs(SCALE_X), 1.5 * Math.abs(SCALE_Y)
+    );
+    expect(graphics.circle).not.toHaveBeenCalled();
+    expect(graphics.fill).toHaveBeenCalledWith({ color: 0xf8385d });
+  });
+
+  test("scales mathematical rectangle width and height to pixels", () => {
+    const obstacle: Obstacle = {
+      shape: "rectangle", x: -2, y: 3, width: 4, height: 2, color: 0xabcdef,
+    };
+    render(<GameGraph obstacles={[obstacle]} />);
+    const graphics = makeGraphics();
+    drawLayer(2, graphics as unknown as Graphics);
+
+    const { sx, sy } = toScreen(obstacle.x, obstacle.y);
+    const width = 4 * Math.abs(SCALE_X);
+    const height = 2 * Math.abs(SCALE_Y);
+    expect(graphics.rect).toHaveBeenCalledWith(
+      sx - width / 2, sy - height / 2, width, height
+    );
+    expect(graphics.fill).toHaveBeenCalledWith({ color: 0xabcdef });
+  });
+
+  test("does not mutate mathematical obstacles when rendering", () => {
+    const obstacles: Obstacle[] = [
+      { shape: "circle", x: 1, y: 2, radius: 3 },
+      { shape: "rectangle", x: 4, y: -1, width: 2, height: 5 },
+    ];
+    const original = obstacles.map((o) => ({ ...o }));
+    render(<GameGraph obstacles={obstacles} />);
+    drawLayer(2, makeGraphics() as unknown as Graphics);
+    expect(obstacles).toEqual(original);
+  });
+
+  test("transforms endpoint positions but keeps UI-marker radius at 7px", () => {
+    const startPoint: MathPoint = { x: 0, y: 0 };
+    const endPoint: MathPoint = { x: 10, y: 10 };
+    render(<GameGraph startPoint={startPoint} endPoint={endPoint} />);
+    const graphics = makeGraphics();
+    drawLayer(3, graphics as unknown as Graphics);
+
+    const start = toScreen(0, 0);
+    const end = toScreen(10, 10);
+    expect(graphics.circle).toHaveBeenNthCalledWith(1, start.sx, start.sy, 7);
+    expect(graphics.circle).toHaveBeenNthCalledWith(2, end.sx, end.sy, 7);
+    expect(graphics.fill).toHaveBeenNthCalledWith(1, { color: 0x22c55e });
+    expect(graphics.fill).toHaveBeenNthCalledWith(2, { color: 0x3b82f6 });
+  });
+
+  test("does not draw markers when no endpoints are supplied", () => {
+    render(<GameGraph />);
+    const graphics = makeGraphics();
+    drawLayer(3, graphics as unknown as Graphics);
+    expect(graphics.clear).toHaveBeenCalledTimes(1);
+    expect(graphics.circle).not.toHaveBeenCalled();
+  });
+
+  test("updates endpoint callback when start/end positions change", () => {
+    const { rerender } = render(<GameGraph startPoint={{ x: 0, y: 0 }} />);
+    const before = getDrawCallback(3);
+    rerender(<GameGraph startPoint={{ x: 1, y: 1 }} />);
+    expect(getDrawCallback(3)).not.toBe(before);
+  });
+});

@@ -1,15 +1,13 @@
-import { SCALE_X, SCALE_Y } from "./graphConstants.ts";
-import { toScreen } from "./graphTransform.ts";
-import type { Obstacle } from "./Types.ts";
+import type { Obstacle } from "./Types";
 
-/** One row from public.obstacle_circles (graph coordinates). */
+/** One row from public.obstacle_circles. */
 export type CircleRow = {
   x: unknown;
   y: unknown;
   radius: unknown;
 };
 
-/** One row from public.obstacle_rects (graph coordinates). */
+/** One row from public.obstacle_rects. */
 export type RectRow = {
   x: unknown;
   y: unknown;
@@ -18,11 +16,15 @@ export type RectRow = {
 };
 
 function asNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : null;
 }
 
-/** Converts a circle obstacle row into a canvas-pixel obstacle. */
-export function circleRowToObstacle(row: CircleRow): Obstacle | null {
+/** Converts a database circle into a mathematical obstacle. */
+export function circleRowToObstacle(
+  row: CircleRow
+): Obstacle | null {
   const x = asNumber(row.x);
   const y = asNumber(row.y);
   const radius = asNumber(row.radius);
@@ -31,21 +33,22 @@ export function circleRowToObstacle(row: CircleRow): Obstacle | null {
     return null;
   }
 
-  const center = toScreen(x, y);
   return {
     shape: "circle",
-    x: center.sx,
-    y: center.sy,
-    // graph units; use the x-axis scale for the circle's width
-    radius: radius * SCALE_X,
+    x,
+    y,
+    radius,
   };
 }
 
 /**
- * Converts a rectangle obstacle row into a canvas-pixel obstacle.
- * The stored x/y is the bottom-left corner in graph coordinates.
+ * Converts a database rectangle into a mathematical obstacle.
+ * Database x/y represents the bottom-left corner.
+ * Obstacle x/y represents the center.
  */
-export function rectRowToObstacle(row: RectRow): Obstacle | null {
+export function rectRowToObstacle(
+  row: RectRow
+): Obstacle | null {
   const x = asNumber(row.x);
   const y = asNumber(row.y);
   const width = asNumber(row.width);
@@ -62,12 +65,11 @@ export function rectRowToObstacle(row: RectRow): Obstacle | null {
     return null;
   }
 
-  const center = toScreen(x + width / 2, y + height / 2);
   return {
     shape: "rectangle",
-    x: center.sx,
-    y: center.sy,
-    width: width * SCALE_X,
-    height: height * SCALE_Y,
+    x: x + width / 2,
+    y: y + height / 2,
+    width,
+    height,
   };
 }

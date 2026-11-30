@@ -1,5 +1,6 @@
 import { clipLine } from "@/lib/clipLine";
-import type { GraphPoint } from "@/lib/Types";
+import type { ScreenPoint } from "@/lib/Types";
+import { pointsToScreen } from "@/lib/graphTransform";
 
 import { generateGraphPoints } from "@/lib/functionEval";
 import {
@@ -19,8 +20,8 @@ const bounds = {
 };
 
 function checkPoint(
-    actual: GraphPoint,
-    expected: GraphPoint
+    actual: ScreenPoint,
+    expected: ScreenPoint
 ) {
     expect(actual.x).toBeCloseTo(expected.x);
     expect(actual.y).toBeCloseTo(expected.y);
@@ -137,7 +138,7 @@ test("keeps all clipped coordinates inside bounds", () => {
 });
 
 test("clips f(x) = 3x to the actual graph boundaries", () => {
-    const points = generateGraphPoints("3x");
+    const points = pointsToScreen(generateGraphPoints("3x"));
 
     const plotBounds = {
         left: PLOT_LEFT,
