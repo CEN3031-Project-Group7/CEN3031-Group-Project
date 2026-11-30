@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { AuthLinks } from "@/components/auth-links";
 import Game from "@/components/Game";
 import { getFirstPuzzleData } from "@/lib/puzzles";
 import { notFound } from "next/navigation";
+import { getObstaclesForTodaysPuzzle } from "@/lib/obstacles";
 
 // puzzle rows are database-backed; never serve a prerendered snapshot
 export const dynamic = "force-dynamic";
@@ -26,7 +28,10 @@ export default async function GameGraph() {
     <main className="flex min-h-dvh flex-col bg-black px-6 py-4 text-white lg:h-dvh lg:overflow-hidden">
 
       {/* Header */}
-      <header className="flex justify-center">
+      <header className="relative flex justify-center">
+        <div className="absolute right-0 top-0">
+          <AuthLinks />
+        </div>
         <Image
           src="/functle-logo.png"
           alt="Functle"

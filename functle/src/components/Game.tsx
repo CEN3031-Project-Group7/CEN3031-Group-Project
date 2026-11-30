@@ -18,6 +18,9 @@ export default function Game({ obstacles, startPoint, endPoint, }: GameProps) {
   const [points, setPoints] = useState<MathPoint[]>([]);
   const [pathDistance, setPathDistance] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [history, setHistory] = useState<
+    { expression: string; valid: boolean }[]
+  >([]);
 
 function handleFunctionSubmit(expression: string) {
   try {
@@ -110,7 +113,7 @@ function handleFunctionSubmit(expression: string) {
         />
       </section>
 
-      <div>
+      <div className="min-h-0 w-full max-w-sm space-y-6 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
         <FunctionInput onSubmit={handleFunctionSubmit} />
 
         {pathDistance !== null && (
@@ -123,6 +126,21 @@ function handleFunctionSubmit(expression: string) {
           <p role="alert" className="mt-3 text-red-400">
             {error}
           </p>
+        )}
+
+        {history.length > 0 && (
+          <section aria-label="Function history" className="rounded border border-zinc-700 bg-zinc-900 p-4">
+            <ol className="max-h-48 space-y-2 overflow-y-auto" tabIndex={0} aria-label="Submitted functions">
+              {history.map((entry, index) => (
+                <li key={index} className="rounded border border-zinc-700 p-2">
+                  <p className="break-all font-mono text-sm">f(x) = {entry.expression}</p>
+                  {!entry.valid && (
+                    <span className="text-xs text-red-400">Invalid expression</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
       </div>
     </div>
