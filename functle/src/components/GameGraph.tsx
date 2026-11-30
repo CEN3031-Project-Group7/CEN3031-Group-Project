@@ -6,7 +6,6 @@ import { useCallback } from "react";
 import { clipLine } from "@/lib/clipLine";
 import { toScreen, pointsToScreen } from "@/lib/graphTransform";
 
-//our defined types
 import type { MathPoint, Obstacle } from "@/lib/Types";
 import {
   SCALE_X,
@@ -20,19 +19,16 @@ import {
   X_TICKS,
   Y_TICKS,
 } from "@/lib/graphConstants";
-;
 
 extend({ Graphics });
 
 const LABEL_STYLE = { fill: 0x94a3b8, fontSize: 12, fontFamily: ["SF Pro Text", "SF Pro Display", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"] };
 
-// Draws gridlines, axes, and the tick numbers
 function drawGrid(graphics: Graphics) {
   graphics.clear();
-  // drop the previous run's labels before rebuilding the grid
+  // Destroy old labels before rebuilding the grid.
   for (const child of graphics.removeChildren()) child.destroy();
 
-  // grid lines
   for (const x of X_TICKS) {
     const { sx } = toScreen(x, 0);
     graphics.moveTo(sx, PLOT_TOP).lineTo(sx, PLOT_BOTTOM);
@@ -43,7 +39,7 @@ function drawGrid(graphics: Graphics) {
   }
   graphics.stroke({ color: 0x334155, width: 1 });
 
-  // coordinate axes (origin sits off-center because x spans -10..50)
+  // The asymmetric x range places the origin off-center.
   const origin = toScreen(0, 0);
   graphics.moveTo(origin.sx, PLOT_TOP).lineTo(origin.sx, PLOT_BOTTOM);
   graphics.moveTo(PLOT_LEFT, origin.sy).lineTo(PLOT_RIGHT, origin.sy);
@@ -51,7 +47,6 @@ function drawGrid(graphics: Graphics) {
 
   const labels: Text[] = [];
 
-  // x-axis numbers, placed just below the horizontal axis
   for (const tick of X_TICKS) {
     const { sx } = toScreen(tick, 0);
     const label = new Text({ text: String(tick), style: LABEL_STYLE });
@@ -60,7 +55,6 @@ function drawGrid(graphics: Graphics) {
     labels.push(label);
   }
 
-  // y-axis numbers, placed just left of the vertical axis
   for (const tick of Y_TICKS) {
     if (tick === 0) continue;
     const { sy } = toScreen(0, tick);
@@ -73,17 +67,13 @@ function drawGrid(graphics: Graphics) {
   graphics.addChild(...labels);
 }
 
-
-
-
-// draw a line connecting every point in order (points are already canvas pixels)
+// Transform mathematical points and draw their visible segments.
 function drawLine(
   graphics: Graphics,
   mathPoints: MathPoint[]
 ) {
   graphics.clear();
 
-  // Convert only when drawing
   const points = pointsToScreen(mathPoints);
 
   if (points.length < 2) return;
@@ -123,10 +113,7 @@ function drawLine(
   }
 }
 
-
-
-
-// draw obstacles as circles or rectangles (points are canvas pixels)
+// Transform mathematical obstacles into canvas shapes.
 function drawObstacles(
   graphics: Graphics,
   obstacles: Obstacle[]
@@ -136,7 +123,6 @@ function drawObstacles(
   for (const obstacle of obstacles) {
     const color = obstacle.color ?? 0xf8385d;
 
-    // Transform obstacle center to pixels
     const { sx, sy } = toScreen(
       obstacle.x,
       obstacle.y
@@ -172,7 +158,6 @@ function drawObstacles(
   }
 }
 
-
 function drawEndpoints(
   graphics: Graphics,
   startPoint?: MathPoint,
@@ -197,14 +182,13 @@ function drawEndpoints(
   }
 }
 
-interface GameGraphProps {
+export interface GameGraphProps {
   points?: MathPoint[];
   obstacles?: Obstacle[];
   startPoint?: MathPoint;
   endPoint?: MathPoint;
 }
 
-// function to draw game grid; `points` and `obstacles` are canvas pixels
 export default function GameGraph({
   points = [],
   obstacles = [],

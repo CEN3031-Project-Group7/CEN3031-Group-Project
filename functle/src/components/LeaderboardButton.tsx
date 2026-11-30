@@ -1,5 +1,7 @@
 "use client";
 
+import Dialog from "@/components/Dialog";
+
 import { loadLeaderboard } from "@/app/game/actions";
 import type { LeaderboardRow } from "@/lib/leaderboard";
 import { useRef, useState } from "react";
@@ -50,26 +52,12 @@ export default function LeaderboardButton({ puzzleId }: { puzzleId: number }) {
         </svg>
       </button>
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="leaderboard-title"
-        className="fixed m-auto w-[calc(100%_-_3rem)] max-w-sm rounded border border-zinc-600 bg-black p-5 text-white backdrop:bg-black/70"
+      <Dialog
+        dialogRef={dialogRef}
+        id="leaderboard-title"
+        title="Leaderboard"
+        closeLabel="Close leaderboard"
       >
-        <div className="mb-4 flex items-center justify-between gap-4 rounded bg-white px-3 py-2 text-black">
-          <h2 id="leaderboard-title" className="text-lg font-semibold">
-            Leaderboard
-          </h2>
-          <form method="dialog">
-            <button
-              type="submit"
-              aria-label="Close leaderboard"
-              className="rounded bg-white px-2 py-1 text-xl text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-            >
-              ×
-            </button>
-          </form>
-        </div>
-
         {loading && <p role="status">Loading leaderboard…</p>}
         {error && <p role="alert">{error}</p>}
         {!loading && !error && rows.length === 0 && <p>No successful attempts yet.</p>}
@@ -91,7 +79,7 @@ export default function LeaderboardButton({ puzzleId }: { puzzleId: number }) {
             ))}
           </tbody>
         </table>}
-      </dialog>
+      </Dialog>
     </>
   );
 }

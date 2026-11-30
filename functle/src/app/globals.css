@@ -29,9 +29,6 @@ body {
 
 .graph-section {
   padding-top: var(--graph-toolbar-space);
-}
-
-.graph-section-with-history {
   padding-bottom: var(--graph-history-space);
 }
 
@@ -54,7 +51,6 @@ body {
   }
 }
 
-/* centers graph within its container and fills full space */
 .game-graph {
   width: 100%;
   height: 100%;

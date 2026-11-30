@@ -1,5 +1,7 @@
 "use client";
 
+import Dialog from "@/components/Dialog";
+
 import { useRef } from "react";
 
 export default function HowToPlayButton() {
@@ -29,23 +31,13 @@ export default function HowToPlayButton() {
           <path d="M12 16.5h.01" />
         </svg>
       </button>
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="how-to-play-title"
-        className="fixed m-auto w-[calc(100%_-_3rem)] max-w-md rounded border border-zinc-600 bg-black p-5 text-white backdrop:bg-black/70"
+      <Dialog
+        dialogRef={dialogRef}
+        id="how-to-play-title"
+        title="How to play"
+        closeLabel="Close how to play"
+        wide
       >
-        <div className="mb-4 flex items-center justify-between gap-4 rounded bg-white px-3 py-2 text-black">
-          <h2 id="how-to-play-title" className="text-lg font-semibold">How to play</h2>
-          <form method="dialog">
-            <button
-              type="submit"
-              aria-label="Close how to play"
-              className="rounded bg-white px-2 py-1 text-xl text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-            >
-              ×
-            </button>
-          </form>
-        </div>
         <ol className="list-decimal space-y-3 pl-5 text-sm leading-6">
           <li>Write a function that connects the green point to the blue point.</li>
           <li>Type an expression, such as <code>x^2</code> or <code>sin(x)</code>, or use the keypad.</li>
@@ -53,7 +45,7 @@ export default function HowToPlayButton() {
           <li>Shorter paths rank higher. Your distance appears in function history.</li>
           <li>Log in to save attempts to the leaderboard.</li>
         </ol>
-      </dialog>
+      </Dialog>
     </>
   );
 }

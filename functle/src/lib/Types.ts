@@ -1,19 +1,19 @@
-/** a point in mathematical graph coordinates */
+/** A point in graph units. */
 export type MathPoint = {
   x: number;
   y: number;
 };
 
-/** a point in canvas pixel coordinates */
+/** A point in canvas pixels. */
 export type ScreenPoint = {
   x: number;
   y: number;
 };
 
 type ObstacleBase = {
-  /** Center x in mathematical coords */
+  /** Center x in graph units. */
   x: number;
-  /** Center y in mathematical coords */
+  /** Center y in graph units. */
   y: number;
   color?: number;
 };

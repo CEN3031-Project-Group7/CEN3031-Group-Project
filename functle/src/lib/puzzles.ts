@@ -55,7 +55,6 @@ export async function getTodaysPuzzleData():
     return null;
   }
 
-  // Reuse the existing daily puzzle selection logic.
   const puzzle = await getTodaysPuzzle();
 
   if (!puzzle) {
@@ -64,7 +63,6 @@ export async function getTodaysPuzzleData():
 
   const { start_x, start_y, end_x, end_y } = puzzle;
 
-  // Validate endpoint coordinates.
   if (
     !isFiniteNumber(start_x) ||
     !isFiniteNumber(start_y) ||
@@ -77,7 +75,6 @@ export async function getTodaysPuzzleData():
 
   const supabase = await createClient();
 
-  // Retrieve obstacles associated with the selected puzzle.
   const [circles, rects] = await Promise.all([
     supabase
       .from("obstacle_circles")
