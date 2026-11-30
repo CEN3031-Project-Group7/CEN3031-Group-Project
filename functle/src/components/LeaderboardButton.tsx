@@ -30,7 +30,9 @@ export default function LeaderboardButton({ puzzleId }: { puzzleId: number }) {
         type="button"
         aria-label="Leaderboard"
         title="Leaderboard"
-        onClick={openLeaderboard}
+        onClick={() => {
+          void openLeaderboard();
+        }}
         className="flex size-9 items-center justify-center rounded border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <svg
