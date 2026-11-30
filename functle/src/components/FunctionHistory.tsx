@@ -17,7 +17,7 @@ export default function FunctionHistory({ entries }: FunctionHistoryProps) {
       {entries.length === 0 ? (
         <div className="h-60" aria-hidden="true" />
       ) : (
-        <ol aria-label="Submitted functions" tabIndex={0} className="history-scrollbar max-h-60 divide-y divide-zinc-800 overflow-y-auto pr-3">
+        <ol aria-label="Submitted functions" className="history-scrollbar max-h-60 divide-y divide-zinc-800 overflow-y-auto pr-3">
           {entries.map((entry, index) => (
             <li key={entry.expression} className="flex items-start gap-3 py-2">
               <span className="shrink-0 pt-0.5 text-xs tabular-nums text-zinc-500">
