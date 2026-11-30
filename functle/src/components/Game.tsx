@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { saveAttempt } from "@/lib/attempts";
+import LeaderboardButton from "@/components/LeaderboardButton";
 import FunctionInput from "@/components/FunctionInput";
 import GameGraphLoader from "@/components/GameGraphLoader";
 import type { MathPoint, Obstacle } from "@/lib/Types";
@@ -9,22 +11,25 @@ import { generateGraphPoints, generateContinuousPathPoints } from "@/lib/functio
 import { calculatePathLength } from "@/lib/pathLength";
 
 interface GameProps {
+  puzzleId: number;
   obstacles: Obstacle[];
   startPoint: MathPoint;
   endPoint: MathPoint;
 }
 
-export default function Game({ obstacles, startPoint, endPoint, }: GameProps) {
+export default function Game({ puzzleId, obstacles, startPoint, endPoint, }: GameProps) {
   const [points, setPoints] = useState<MathPoint[]>([]);
   const [pathDistance, setPathDistance] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState("");
   const [error, setError] = useState("");
   const [history, setHistory] = useState<
     { expression: string; valid: boolean }[]
   >([]);
 
-function handleFunctionSubmit(expression: string) {
+async function handleFunctionSubmit(expression: string) {
   const trimmedExpression = expression.trim();
   let valid = false;
+  let attemptDistance: number | null = null;
   try {
     // Verify level endpoints
     const coordinates = [startPoint.x, startPoint.y, endPoint.x, endPoint.y,];
@@ -88,6 +93,7 @@ function handleFunctionSubmit(expression: string) {
       throw new Error("Invalid path distance");
     }
 
+    attemptDistance = distance;
     setPathDistance(distance);
     setError("");
   } catch (error) {
@@ -100,6 +106,17 @@ function handleFunctionSubmit(expression: string) {
       { expression: trimmedExpression, valid },
       ...previous,
     ]);
+    try {
+      const result = await saveAttempt({
+        puzzleId,
+        functionExpr: trimmedExpression,
+        success: attemptDistance !== null,
+        distance: attemptDistance,
+      });
+      setSaveError(result.error ?? "");
+    } catch {
+      setSaveError("Couldn't save your attempt.");
+    }
   }
 }
 
@@ -118,7 +135,9 @@ function handleFunctionSubmit(expression: string) {
       </section>
 
       <div className="min-h-0 w-full max-w-sm space-y-6 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
+        <LeaderboardButton puzzleId={puzzleId} />
         <FunctionInput onSubmit={handleFunctionSubmit} />
+        {saveError && <p role="status" className="text-amber-300">{saveError}</p>}
 
         {pathDistance !== null && (
           <p className="mt-3 text-white">

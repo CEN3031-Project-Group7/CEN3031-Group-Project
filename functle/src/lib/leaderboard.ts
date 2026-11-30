@@ -17,7 +17,7 @@ export async function getLeaderboard(puzzleId: number, limit = 50): Promise<Lead
 
   if (error) {
     console.error("[leaderboard] failed to load:", error.message);
-    return [];
+    throw new Error("Couldn't load the leaderboard.");
   }
 
   return data ?? [];

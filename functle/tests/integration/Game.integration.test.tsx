@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
+import { saveAttempt } from "@/lib/attempts";
 import Game from "@/components/Game";
 import { generateGraphPoints } from "@/lib/functionEval";
 import type { MathPoint, Obstacle } from "@/lib/Types";
@@ -30,6 +31,9 @@ jest.mock("@/components/GameGraphLoader", () => ({
   ),
 }));
 
+jest.mock("@/lib/attempts", () => ({ saveAttempt: jest.fn().mockResolvedValue({}) }));
+jest.mock("@/app/game/actions", () => ({ loadLeaderboard: jest.fn().mockResolvedValue([]) }));
+
 const defaultStart: MathPoint = { x: 0, y: 0 };
 const defaultEnd: MathPoint = { x: 10, y: 10 };
 
@@ -43,7 +47,7 @@ function renderGame({
   endPoint?: MathPoint;
 } = {}) {
   return render(
-    <Game obstacles={obstacles} startPoint={startPoint} endPoint={endPoint} />
+    <Game puzzleId={1} obstacles={obstacles} startPoint={startPoint} endPoint={endPoint} />
   );
 }
 
@@ -77,6 +81,23 @@ describe("Game integration - mathematical coordinates", () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  test("saves a successful measurement for the current puzzle", async () => {
+    renderGame();
+    submitExpression("x");
+    await waitFor(() => expect(saveAttempt).toHaveBeenCalledWith({
+      puzzleId: 1, functionExpr: "x", success: true,
+      distance: expect.closeTo(10 * Math.SQRT2, 5),
+    }));
+  });
+
+  test("saves a failed measurement without a distance", async () => {
+    renderGame();
+    submitExpression("x +");
+    await waitFor(() => expect(saveAttempt).toHaveBeenCalledWith({
+      puzzleId: 1, functionExpr: "x +", success: false, distance: null,
+    }));
+  });
 
   test("renders the input and graph loader", () => {
     renderGame();
