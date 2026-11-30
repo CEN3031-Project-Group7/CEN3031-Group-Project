@@ -303,6 +303,18 @@ describe("generateContinuousPathPoints", () => {
     ).toThrow("Invalid sampling range");
   });
 
+  test("detects oscillations hidden between midpoint samples", () => {
+    const points = generateContinuousPathPoints("sin(200*pi*x)", 0, 1);
+
+    const maxY = Math.max(...points.map((point) => point.y));
+    const minY = Math.min(...points.map((point) => point.y));
+
+    expect(maxY).toBeGreaterThan(0.99);
+    expect(minY).toBeLessThan(-0.99);
+
+    expect(points.length).toBeGreaterThan(201);
+  });
+
   test("rejects excessive initial sample counts", () => {
     expect(() =>
       generateContinuousPathPoints("x", 0, 100_000, 0.001)

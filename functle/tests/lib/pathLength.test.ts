@@ -24,6 +24,58 @@ describe("calculatePathLength", () => {
     expect(calculatePathLength(points, 0, 3)).toBeCloseTo(5);
   });
 
+  test("does not underestimate the reported oscillating curve", () => {
+    const points = generateContinuousPathPoints(
+      "sin(200*pi*x)",
+      0,
+      1
+    );
+
+    const distance = calculatePathLength(points, 0, 1);
+
+    expect(distance).toBeCloseTo(400, 1);
+  });
+
+  test.each([
+    { frequency: 200, endX: 1, expected: 400 },
+    { frequency: 400, endX: 0.25, expected: 200 },
+    { frequency: 600, endX: 0.1, expected: 120 },
+  ])(
+    "accurately measures sin($frequency*pi*x) over [0, $endX]",
+    ({ frequency, endX, expected }) => {
+      const points = generateContinuousPathPoints(
+        `sin(${frequency}*pi*x)`,
+        0,
+        endX
+      );
+
+      const distance = calculatePathLength(
+        points,
+        0,
+        endX
+      );
+
+      expect(distance).toBeCloseTo(expected, 1);
+    }
+  );
+
+  test("does not reject a normal low-frequency sine function", () => {
+    const points = generateContinuousPathPoints(
+      "sin(x)",
+      0,
+      2 * Math.PI
+    );
+
+    const distance = calculatePathLength(
+      points,
+      0,
+      2 * Math.PI
+    );
+
+    expect(distance).toBeCloseTo(7.6404, 3);
+  });
+
+
   test("sums multiple segments instead of measuring the direct distance", () => {
     const points: MathPoint[] = [
       { x: 0, y: 0 },

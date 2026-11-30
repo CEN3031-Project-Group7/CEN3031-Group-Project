@@ -215,6 +215,25 @@ describe("Game integration - mathematical coordinates", () => {
     expect(getGraphPoints().length).toBeGreaterThan(0);
   });
 
+  test("does not underestimate a highly oscillating solution", () => {
+    renderGame({
+      startPoint: { x: 0, y: 0 },
+      endPoint: { x: 1, y: 0 },
+    });
+
+    submitExpression("sin(200*pi*x)");
+
+    expect(
+      screen.queryByRole("alert")
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.getByText(/Path Distance:/)
+    ).toBeInTheDocument();
+
+    expect(getDisplayedDistance()).toBeCloseTo(400, 1);
+  });
+  
   test("typing without submitting does not update the graph or distance", () => {
     renderGame();
     fireEvent.change(screen.getByRole("textbox", { name: "Function" }), {

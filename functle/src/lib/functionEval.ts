@@ -63,9 +63,14 @@ export function generateContinuousPathPoints(
 ): MathPoint[] {
   const MAX_DEPTH = 12;
   const MAX_EVALUATIONS = 100_000;
-  const MIDPOINT_TOLERANCE = 0.001;
+  const INTERPOLATION_TOLERANCE = 0.001;
   const LENGTH_TOLERANCE = 0.00001;
 
+  const PROBE_FRACTIONS = [
+    0.21132486540518713,
+    0.5,
+    0.7886751345948129,
+  ] as const;
   // Validate expression.
   if (!expression.trim()) {
     throw new Error("Expression cannot be empty");
@@ -90,13 +95,9 @@ export function generateContinuousPathPoints(
   );
 
   // Each initial segment requires at least one midpoint.
-  if (
-    !Number.isFinite(sampleCount) ||
-    2 * sampleCount + 1 > MAX_EVALUATIONS
-  ) {
-    throw new Error(
-      "Sampling range exceeds maximum sample count"
-    );
+  if (!Number.isFinite(sampleCount) || (PROBE_FRACTIONS.length + 1) * sampleCount + 1 >
+      MAX_EVALUATIONS) {
+    throw new Error("Sampling range exceeds maximum sample count");
   }
 
   const compiled = compile(expression);
@@ -139,64 +140,99 @@ export function generateContinuousPathPoints(
     end: MathPoint,
     depth: number
   ): void {
-    const midX = start.x + (end.x - start.x) / 2;
+    const width = end.x - start.x;
 
-    // Prevent subdivision beyond floating-point precision.
-    if (!(midX > start.x && midX < end.x)) {
-      throw new Error(
-        "Insufficient numerical sampling precision"
+    // Evaluate multiple nonuniformly spaced interior points.
+    const probes = PROBE_FRACTIONS.map((fraction) => {
+      const x = start.x + width * fraction;
+
+      // Prevent subdivision beyond floating-point precision.
+      if (!(x > start.x && x < end.x)) {
+        throw new Error(
+          "Insufficient numerical sampling precision"
+        );
+      }
+      return evaluatePoint(x);
+    });
+
+    const segmentPoints = [
+      start,
+      ...probes,
+      end,
+    ];
+
+    // Ensure all samples are strictly ordered.
+    for (let i = 1; i < segmentPoints.length; i++) {
+      if (segmentPoints[i].x <= segmentPoints[i - 1].x) {
+        throw new Error(
+          "Insufficient numerical sampling precision"
+        );
+      }
+    }
+
+    // Find the maximum deviation from linear interpolation.
+    let maxInterpolationError = 0;
+
+    for (const point of probes) {
+      const fraction = (point.x - start.x) / width;
+
+      const estimatedY =
+        (1 - fraction) * start.y +
+        fraction * end.y;
+
+      const error = Math.abs(point.y - estimatedY);
+
+      maxInterpolationError = Math.max(
+        maxInterpolationError,
+        error
       );
     }
 
-    const midpoint = evaluatePoint(midX);
-
-    // Estimate midpoint using linear interpolation.
-    const estimatedY = start.y / 2 + end.y / 2;
-
-    const midpointError = Math.abs(
-      midpoint.y - estimatedY
-    );
-
-    // Length of original straight-line segment.
+    // Calculate the original straight-line approximation.
     const directLength = Math.hypot(
       end.x - start.x,
       end.y - start.y
     );
 
-    // Length after splitting the segment.
-    const refinedLength =
-      Math.hypot(
-        midpoint.x - start.x,
-        midpoint.y - start.y
-      ) +
-      Math.hypot(
-        end.x - midpoint.x,
-        end.y - midpoint.y
+    // Calculate the refined piecewise-linear approximation.
+    let refinedLength = 0;
+
+    for (let i = 1; i < segmentPoints.length; i++) {
+      const previous = segmentPoints[i - 1];
+      const current = segmentPoints[i];
+
+      refinedLength += Math.hypot(
+        current.x - previous.x,
+        current.y - previous.y
       );
+    }
 
     const lengthError = Math.abs(
       refinedLength - directLength
     );
 
-    // Accept the segment if both approximations converge.
+    // Accept only if all interior samples are sufficiently
+    // close to the linear approximation and length converges.
     if (
       Number.isFinite(refinedLength) &&
-      midpointError <= MIDPOINT_TOLERANCE &&
+      maxInterpolationError <= INTERPOLATION_TOLERANCE &&
       lengthError <=
         LENGTH_TOLERANCE * Math.max(1, refinedLength)
     ) {
-      points.push(midpoint, end);
+      points.push(...probes, end);
       return;
     }
 
-    // Reject segments that cannot be reliably resolved.
+    // Reject paths that cannot be reliably approximated.
     if (depth >= MAX_DEPTH) {
       throw new Error(
         "Function may be discontinuous along the path"
       );
     }
 
-    // Recursively refine both halves in ascending x order.
+    // Subdivide at the midpoint.
+    const midpoint = probes[1];
+
     refineSegment(start, midpoint, depth + 1);
     refineSegment(midpoint, end, depth + 1);
   }
