@@ -41,13 +41,14 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
   }
 
 
-  const buttonClass = "rounded border border-zinc-700 bg-zinc-900 p-3 font-mono hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  const buttonClass = "rounded border border-zinc-300 bg-white p-3 font-mono text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
     <section aria-label="Function calculator" className="w-full max-w-sm space-y-4 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
       <label htmlFor="function-expression" className="block font-mono">
         f(x) =
       </label>
+      <div className="relative">
       <input
         ref={inputRef}
         id="function-expression"
@@ -63,8 +64,16 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
             onSubmit(expression);
           }
   }}
-        className="w-full rounded border border-zinc-400 bg-transparent p-3 font-mono"
+        className="w-full rounded border border-zinc-400 bg-transparent p-3 pr-24 font-mono"
       />
+      <button
+        type="button"
+        className="absolute inset-y-1 right-1 rounded bg-white px-3 font-mono text-black hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        onClick={() => onSubmit(expression)}
+      >
+        Enter
+      </button>
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -113,11 +122,6 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
           </button>
         ))}
       </div>
-      <button type="button" 
-      className={`${buttonClass} w-full`} 
-      onClick={() => onSubmit(expression)}>
-        Enter
-      </button>
       
     </section>
   );

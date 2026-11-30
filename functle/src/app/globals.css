@@ -25,6 +25,25 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.graph-section {
+  padding-top: 48px;
+}
+
+.graph-frame {
+  width: min(100%, 800px);
+  aspect-ratio: 1;
+}
+
+@media (min-width: 1024px) {
+  .graph-section {
+    container-type: size;
+  }
+
+  .graph-frame {
+    width: min(100%, 800px, 100cqh);
+  }
+}
+
 /* centers graph within its container and fills full space */
 .game-graph {
   width: 100%;

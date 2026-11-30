@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { saveAttempt } from "@/lib/attempts";
 import LeaderboardButton from "@/components/LeaderboardButton";
+import HowToPlayButton from "@/components/HowToPlayButton";
 import FunctionInput from "@/components/FunctionInput";
 import GameGraphLoader from "@/components/GameGraphLoader";
 import type { MathPoint, Obstacle } from "@/lib/Types";
@@ -124,18 +125,23 @@ async function handleFunctionSubmit(expression: string) {
     <div className="grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 self-center py-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section
         aria-label="Game graph"
-        className="flex min-h-0 min-w-0 items-center justify-center lg:h-full"
+        className="graph-section flex min-h-0 min-w-0 items-center justify-center lg:h-full"
       >
-        <GameGraphLoader
-          points={points}
-          obstacles={obstacles}
-          startPoint={startPoint}
-          endPoint={endPoint}
-        />
+        <div className="graph-frame relative">
+          <div className="absolute left-[5%] top-[5%] z-10 flex -translate-y-[calc(100%+0.75rem)] items-center gap-2">
+            <LeaderboardButton puzzleId={puzzleId} />
+            <HowToPlayButton />
+          </div>
+          <GameGraphLoader
+            points={points}
+            obstacles={obstacles}
+            startPoint={startPoint}
+            endPoint={endPoint}
+          />
+        </div>
       </section>
 
       <div className="min-h-0 w-full max-w-sm space-y-6 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
-        <LeaderboardButton puzzleId={puzzleId} />
         <FunctionInput onSubmit={handleFunctionSubmit} />
         {saveError && <p role="status" className="text-amber-300">{saveError}</p>}
 
