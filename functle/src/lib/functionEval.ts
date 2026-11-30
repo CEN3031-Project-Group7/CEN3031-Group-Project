@@ -1,30 +1,33 @@
 // generates the array of points needed for pixi to graph
 import { compile } from "mathjs";
-
-import type { GraphPoint } from "@/lib/Types";
-import { toScreen } from "@/lib/graphTransform";
+import type { MathPoint } from "@/lib/Types";
 
 export function generateGraphPoints(
   expression: string,
   xMin = -10, // graph goes from -10 to 50 by default
   xMax = 50,
   step = 0.1
-): GraphPoint[] {
+): MathPoint[] {
   if (!expression.trim()) {
     throw new Error("Expression cannot be empty");
   }
 
-  if (step <= 0 || !Number.isFinite(step) || xMin >= xMax) {
-    throw new Error("Invalid sampling range");
+  if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || !Number.isFinite(step) ||
+      step <= 0 || xMin >= xMax) {
+  throw new Error("Invalid sampling range");
   }
 
   const compiled = compile(expression);
-  const points: GraphPoint[] = [];
+  const points: MathPoint[] = [];
 
   const sampleCount = Math.ceil((xMax - xMin) / step);
+  const MAX_SAMPLES = 100_000;
+  if (!Number.isFinite(sampleCount) || sampleCount + 1 > MAX_SAMPLES) {
+    throw new Error("Sampling range exceeds maximum sample count");
+  }
 
   for (let i = 0; i <= sampleCount; i++) {
-    const x = Math.min(xMin + i * step, xMax);
+    const x = i === sampleCount ? xMax : Math.min(xMin + i * step, xMax);
 
     let y: unknown;
 
@@ -40,12 +43,7 @@ export function generateGraphPoints(
       continue;
     }
 
-    // Convert mathematical coordinates into screen pixels
-    const { sx, sy } = toScreen(x, y);
-
-    if (Number.isFinite(sx) && Number.isFinite(sy)) {
-      points.push({ x: sx, y: sy });
-    }
+    points.push({ x, y });
   }
 
   return points;

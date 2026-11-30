@@ -1,5 +1,5 @@
 // function to clip line to bounds of the graph
-import type { GraphPoint } from "@/lib/Types";
+import type { ScreenPoint } from "@/lib/Types";
 
 export interface ClipBounds {
   left: number;
@@ -9,10 +9,10 @@ export interface ClipBounds {
 }
 
 export function clipLine(
-  start: GraphPoint,
-  end: GraphPoint,
+  start: ScreenPoint,
+  end: ScreenPoint,
   bounds: ClipBounds
-): [GraphPoint, GraphPoint] | null {
+): [ScreenPoint, ScreenPoint] | null {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
 
