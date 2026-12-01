@@ -48,7 +48,7 @@ export default function FunctionInput({ onSubmit }: FunctionInputProps) {
         event.preventDefault();
         onSubmit(expression);
       }}
-      className="w-full max-w-sm space-y-4 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end"
+      className="w-full max-w-sm space-y-4 justify-self-center lg:p-1 lg:justify-self-end"
     >
       <label htmlFor="function-expression" className="block font-sans">
         f(x) =

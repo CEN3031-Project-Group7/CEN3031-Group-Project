@@ -1,8 +1,6 @@
 @import "tailwindcss";
 
 :root {
-  --graph-toolbar-space: 48px;
-  --graph-history-space: 304px;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -28,50 +26,27 @@ body {
 }
 
 .graph-section {
-  padding-top: var(--graph-toolbar-space);
-  padding-bottom: var(--graph-history-space);
+  width: 100%;
+  min-width: 0;
 }
 
 .graph-frame {
-  width: min(100%, 800px);
-  aspect-ratio: 1;
-}
-
-@media (min-width: 1024px) {
-  .calculator-panel {
-    transform: translateY(calc((var(--graph-toolbar-space) - var(--graph-history-space)) / 2));
-  }
-
-  .graph-section {
-    container-type: size;
-  }
-
-  .graph-frame {
-    width: min(100%, 800px, 100cqh);
-  }
+  width: 100%;
+  max-width: 800px;
+  min-width: 0;
 }
 
 .game-graph {
   width: 100%;
-  height: 100%;
-  min-height: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: auto;
+  flex-shrink: 0;
 }
 
 .game-graph canvas {
   display: block;
-
-  width: auto;
-  height: auto;
-
+  width: 100% !important;
+  height: auto !important;
   max-width: 100%;
-  max-height: 100%;
-
-  /* intrinsic size comes from the canvas width/height attributes */
-  object-fit: contain;
 }
 
 /* Keep code samples in the same typeface as the rest of the interface. */

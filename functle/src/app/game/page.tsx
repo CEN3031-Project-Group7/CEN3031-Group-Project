@@ -14,9 +14,9 @@ export default async function GameGraph() {
     notFound();
   }
   return (
-    <main className="flex min-h-dvh flex-col bg-black px-6 py-4 text-white lg:h-dvh lg:overflow-hidden">
+    <main className="flex min-h-dvh flex-col bg-black px-6 py-4 text-white">
 
-      <header className="relative flex justify-center">
+      <header className="relative flex shrink-0 justify-center">
         <div className="absolute right-0 top-0">
           <AuthLinks />
         </div>
