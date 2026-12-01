@@ -56,25 +56,21 @@ export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endP
       setPoints(mathPoints);
       valid = true;
 
-      const result = checkWin(mathPoints, obstacles, endPoint);
+      const result = checkWin(mathPoints, obstacles, startPoint, endPoint);
 
       if (!result.won) {
         failure = result.reason;
       } else {
-        // Score the winning path from x = 0 to the winning point.
-        const scoreStartX = Math.min(0, endPoint.x);
-        const scoreEndX = Math.max(0, endPoint.x);
+        // Score the path between the start and winning points.
+        const left = startPoint.x < endPoint.x ? startPoint : endPoint;
+        const right = startPoint.x < endPoint.x ? endPoint : startPoint;
 
         const pathPoints = generateContinuousPathPoints(
           trimmedExpression,
-          scoreStartX,
-          scoreEndX
+          left.x,
+          right.x
         );
-        const pathDistance = calculatePathLength(
-          pathPoints,
-          scoreStartX,
-          scoreEndX
-        );
+        const pathDistance = calculatePathLength(pathPoints, left.x, right.x);
 
         if (!Number.isFinite(pathDistance) || pathDistance <= 0) {
           throw new Error("Invalid path distance");

@@ -7,52 +7,38 @@ export type CheckWinResult =
   | { won: true; reason: "win" }
   | { won: false; reason: WinFailureReason };
 
-function pointSegmentDistanceSq(
-  point: MathPoint,
-  start: MathPoint,
-  end: MathPoint
-): number {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const lengthSq = dx * dx + dy * dy;
-
-  // Closest point on the segment to the target point.
-  let t = 0;
-  if (lengthSq > 0) {
-    t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSq;
-    t = Math.max(0, Math.min(1, t));
-  }
-
-  const closestX = start.x + t * dx;
-  const closestY = start.y + t * dy;
-
-  return (closestX - point.x) ** 2 + (closestY - point.y) ** 2;
-}
-
-function polylineIntersectsPoint(
-  points: readonly MathPoint[],
-  target: MathPoint,
-  tolerance: number
-): boolean {
-  const toleranceSq = tolerance ** 2;
-
+/**
+ * Returns the function's y value at x, interpolating between the two samples
+ * that bracket x. Returns null when x is outside the sampled range or falls
+ * in a vertical gap.
+ */
+function valueAtX(points: readonly MathPoint[], x: number): number | null {
   for (let i = 1; i < points.length; i++) {
-    if (pointSegmentDistanceSq(target, points[i - 1], points[i]) <= toleranceSq) {
-      return true;
-    }
+    const start = points[i - 1];
+    const end = points[i];
+
+    if (x < start.x || x > end.x) continue;
+    if (end.x === start.x) continue;
+
+    const t = (x - start.x) / (end.x - start.x);
+    return start.y + t * (end.y - start.y);
   }
 
-  return false;
+  return null;
 }
 
 /**
- * A function wins when its drawn polyline reaches the winning point and does
+ * A function wins when it reaches the winning point within tolerance and does
  * not touch any obstacle. A collision always loses, even when the winning
  * point is reached.
+ *
+ * Start and end points cannot share an x value because y = f(x) cannot pass
+ * through two different points at the same x.
  */
 export function checkWin(
   points: readonly MathPoint[],
   obstacles: readonly Obstacle[],
+  startPoint: MathPoint,
   winningPoint: MathPoint,
   tolerance = 1
 ): CheckWinResult {
@@ -65,6 +51,8 @@ export function checkWin(
   }
 
   if (
+    !Number.isFinite(startPoint.x) ||
+    !Number.isFinite(startPoint.y) ||
     !Number.isFinite(winningPoint.x) ||
     !Number.isFinite(winningPoint.y) ||
     !Number.isFinite(tolerance) ||
@@ -73,7 +61,16 @@ export function checkWin(
     return { won: false, reason: "invalid" };
   }
 
-  if (!polylineIntersectsPoint(points, winningPoint, tolerance)) {
+  if (startPoint.x === winningPoint.x) {
+    return { won: false, reason: "invalid" };
+  }
+
+  const yAtWinningPoint = valueAtX(points, winningPoint.x);
+
+  if (
+    yAtWinningPoint === null ||
+    Math.abs(yAtWinningPoint - winningPoint.y) > tolerance
+  ) {
     return { won: false, reason: "missed" };
   }
 

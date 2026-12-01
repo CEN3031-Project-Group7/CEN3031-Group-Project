@@ -42,7 +42,7 @@ export default function HowToPlayButton() {
           <li>Write a function that reaches the blue winning point without touching an obstacle.</li>
           <li>Type an expression, such as <code>x^2</code> or <code>sin(x)</code>, or use the keypad.</li>
           <li>Press Enter to plot it. A trophy marks a successful function.</li>
-          <li>Shorter paths from x = 0 to the winning point rank higher. Your distance appears in function history.</li>
+          <li>Shorter paths between the start and winning points rank higher. Your distance appears in function history.</li>
           <li>Log in to save attempts to the leaderboard.</li>
         </ol>
       </Dialog>
