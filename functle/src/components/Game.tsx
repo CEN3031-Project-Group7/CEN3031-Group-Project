@@ -10,6 +10,7 @@ import WinDialog from "@/components/WinDialog";
 import FunctionInput from "@/components/FunctionInput";
 import GameGraphLoader from "@/components/GameGraphLoader";
 import type { MathPoint, Obstacle } from "@/lib/Types";
+import { checkWin, type WinFailureReason } from "@/lib/checkWin";
 import { generateGraphPoints, generateContinuousPathPoints } from "@/lib/functionEval";
 import { calculatePathLength } from "@/lib/pathLength";
 
@@ -23,31 +24,30 @@ interface GameProps {
 
 export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endPoint }: GameProps) {
   const [points, setPoints] = useState<MathPoint[]>([]);
+  const [attempts, setAttempts] = useState(0);
   const [winResult, setWinResult] = useState<{ expression: string; distance: number } | null>(null);
+  const [loss, setLoss] = useState<{ reason: WinFailureReason; attempt: number } | null>(null);
+  const [saveError, setSaveError] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   async function handleFunctionSubmit(expression: string) {
     const trimmedExpression = expression.trim();
     if (!trimmedExpression) return;
+
+    const attempt = attempts + 1;
+    setAttempts(attempt);
+    setSaveError("");
+
     let valid = false;
-    let attemptDistance: number | null = null;
+    let distance: number | null = null;
+    let failure: WinFailureReason | null = null;
+
     try {
-      const coordinates = [startPoint.x, startPoint.y, endPoint.x, endPoint.y];
-
-      if (!coordinates.every(Number.isFinite)) {
-        throw new Error("Invalid level endpoints");
+      if (!Number.isFinite(endPoint.x) || !Number.isFinite(endPoint.y)) {
+        throw new Error("Invalid winning point");
       }
 
-      // A function y = f(x) cannot have two different
-      // endpoints at the same x-coordinate.
-      if (startPoint.x === endPoint.x) {
-        throw new Error("Start and end must have different x-coordinates");
-      }
-
-      const left = startPoint.x < endPoint.x ? startPoint : endPoint;
-      const right = startPoint.x < endPoint.x ? endPoint : startPoint;
-
-      const mathPoints = generateGraphPoints(expression);
+      const mathPoints = generateGraphPoints(trimmedExpression);
 
       if (mathPoints.length < 2) {
         throw new Error("Function has insufficient valid points");
@@ -56,56 +56,64 @@ export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endP
       setPoints(mathPoints);
       valid = true;
 
-      const pathPoints = generateContinuousPathPoints(
-        expression,
-        left.x,
-        right.x
-      );
+      const result = checkWin(mathPoints, obstacles, endPoint);
 
-      const firstPoint = pathPoints[0];
-      const lastPoint = pathPoints[pathPoints.length - 1];
+      if (!result.won) {
+        failure = result.reason;
+      } else {
+        // Score the winning path from x = 0 to the winning point.
+        const scoreStartX = Math.min(0, endPoint.x);
+        const scoreEndX = Math.max(0, endPoint.x);
 
-      if (
-        firstPoint.x !== left.x ||
-        lastPoint.x !== right.x
-      ) {
-        throw new Error("Function does not reach both endpoints");
+        const pathPoints = generateContinuousPathPoints(
+          trimmedExpression,
+          scoreStartX,
+          scoreEndX
+        );
+        const pathDistance = calculatePathLength(
+          pathPoints,
+          scoreStartX,
+          scoreEndX
+        );
+
+        if (!Number.isFinite(pathDistance) || pathDistance <= 0) {
+          throw new Error("Invalid path distance");
+        }
+
+        distance = pathDistance;
       }
-
-      const tolerance = 1;
-
-      if (
-        Math.abs(firstPoint.y - left.y) > tolerance ||
-        Math.abs(lastPoint.y - right.y) > tolerance
-      ) {
-        throw new Error("Function does not pass through both endpoints");
-      }
-
-      const distance = calculatePathLength(pathPoints, left.x, right.x);
-
-      if (!Number.isFinite(distance) || distance <= 0) {
-        throw new Error("Invalid path distance");
-      }
-
-      attemptDistance = distance;
-      setWinResult({ expression: trimmedExpression, distance });
     } catch {
-      attemptDistance = null;
+      failure = "invalid";
+      distance = null;
     }
+
+    const won = failure === null && distance !== null;
+
+    if (won && distance !== null) {
+      setWinResult({ expression: trimmedExpression, distance });
+      setLoss(null);
+    } else {
+      setWinResult(null);
+      setLoss({ reason: failure ?? "invalid", attempt });
+    }
+
     // Keep one entry per expression, newest first.
     setHistory((previous) => [
-      { expression: trimmedExpression, valid, distance: attemptDistance },
+      { expression: trimmedExpression, valid, distance },
       ...previous.filter((entry) => entry.expression !== trimmedExpression),
     ]);
+
     try {
-      await saveAttempt({
+      const result = await saveAttempt({
         puzzleId,
         functionExpr: trimmedExpression,
-        success: attemptDistance !== null,
-        distance: attemptDistance,
+        success: won,
+        distance,
       });
+      if (result.error) setSaveError(result.error);
     } catch (error) {
       console.error("[attempts] failed to save:", error);
+      setSaveError("Couldn't save your attempt.");
     }
   }
 
@@ -145,6 +153,27 @@ export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endP
 
       <div className="calculator-panel min-h-0 w-full max-w-sm space-y-6 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
         <FunctionInput onSubmit={handleFunctionSubmit} />
+
+        {attempts > 0 && (
+          <p className="text-sm text-zinc-400">Attempts: {attempts}</p>
+        )}
+
+        {loss && !winResult && (
+          <p role="status" className="mt-3 text-amber-300">
+            Attempt {loss.attempt}:{" "}
+            {loss.reason === "collision"
+              ? "your function hit an obstacle."
+              : loss.reason === "missed"
+                ? "your function missed the target."
+                : "that function couldn't be plotted."}
+          </p>
+        )}
+
+        {saveError && (
+          <p role="alert" className="mt-3 text-amber-300">
+            {saveError}
+          </p>
+        )}
       </div>
     </div>
   );
