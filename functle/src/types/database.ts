@@ -199,6 +199,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_save_puzzle: {
+        Args: {
+          p_circles: Json
+          p_end_x: number
+          p_end_y: number
+          p_id?: number
+          p_puzzle_date: string
+          p_start_x: number
+          p_start_y: number
+        }
+        Returns: number
+      }
       delete_own_account: { Args: never; Returns: undefined }
       get_leaderboard: {
         Args: { p_limit?: number; p_puzzle_id: number }
@@ -210,6 +222,10 @@ export type Database = {
         }[]
       }
       is_admin: { Args: never; Returns: boolean }
+      set_user_role: {
+        Args: { p_role: string; p_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
