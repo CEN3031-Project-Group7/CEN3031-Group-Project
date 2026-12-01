@@ -118,15 +118,15 @@ export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endP
   });
 
   return (
-    <div className="grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 self-center py-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid w-full max-w-7xl grid-cols-1 items-start gap-6 self-center py-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <WinDialog result={winResult} />
       <section
-        aria-label="Game graph"
-        className="graph-section flex min-h-0 min-w-0 items-center justify-center lg:h-full"
-      >
-        <div className="graph-frame relative">
-          <div className="absolute left-[5%] right-[5%] top-[5%] z-10 flex -translate-y-[calc(100%+0.75rem)] flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          aria-label="Game graph"
+          className="graph-section flex min-w-0 justify-center"
+        >
+        <div className="graph-frame flex flex-col gap-3">
+          <div className="mx-auto flex w-[90%] shrink-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <LeaderboardButton puzzleId={puzzleId} />
               <HowToPlayButton />
             </div>
@@ -147,7 +147,7 @@ export default function Game({ puzzleId, puzzleDate, obstacles, startPoint, endP
         </div>
       </section>
 
-      <div className="calculator-panel min-h-0 w-full max-w-sm space-y-6 justify-self-center lg:max-h-full lg:overflow-y-auto lg:p-1 lg:justify-self-end">
+      <div className="calculator-panel min-w-0 w-full max-w-sm space-y-6 justify-self-center lg:justify-self-end">
         <FunctionInput onSubmit={handleFunctionSubmit} />
 
         {attempts > 0 && (

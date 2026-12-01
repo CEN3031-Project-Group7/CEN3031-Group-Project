@@ -12,7 +12,7 @@ interface FunctionHistoryProps {
 
 export default function FunctionHistory({ entries }: FunctionHistoryProps) {
   return (
-    <section aria-label="Function history" className="absolute left-[5%] top-[calc(95%+0.75rem)] w-[90%] bg-black text-left text-white">
+    <section aria-label="Function history" className="mx-auto w-[90%] shrink-0 bg-black text-left text-white">
       <h2 className="mb-2 rounded bg-white px-3 py-2 text-sm font-bold text-black">Function history</h2>
       {entries.length === 0 ? (
         <div className="h-60" aria-hidden="true" />
