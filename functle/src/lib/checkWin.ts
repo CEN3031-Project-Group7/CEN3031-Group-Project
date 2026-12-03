@@ -28,9 +28,9 @@ function valueAtX(points: readonly MathPoint[], x: number): number | null {
 }
 
 /**
- * A function wins when it reaches the winning point within tolerance and does
- * not touch any obstacle. A collision always loses, even when the winning
- * point is reached.
+ * A function wins when it reaches both the start and winning points within
+ * tolerance and does not touch any obstacle. A collision always loses, even
+ * when the winning point is reached.
  *
  * Start and end points cannot share an x value because y = f(x) cannot pass
  * through two different points at the same x.
@@ -63,6 +63,12 @@ export function checkWin(
 
   if (startPoint.x === winningPoint.x) {
     return { won: false, reason: "invalid" };
+  }
+
+  const yAtStart = valueAtX(points, startPoint.x);
+
+  if (yAtStart === null || Math.abs(yAtStart - startPoint.y) > tolerance) {
+    return { won: false, reason: "missed" };
   }
 
   const yAtWinningPoint = valueAtX(points, winningPoint.x);

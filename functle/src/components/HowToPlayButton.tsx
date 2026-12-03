@@ -39,7 +39,7 @@ export default function HowToPlayButton() {
         wide
       >
         <ol className="list-decimal space-y-3 pl-5 text-sm leading-6">
-          <li>Write a function that reaches the blue winning point without touching an obstacle.</li>
+          <li>Write a function that connects the green start point to the blue winning point without touching an obstacle.</li>
           <li>Type an expression, such as <code>x^2</code> or <code>sin(x)</code>, or use the keypad.</li>
           <li>Press Enter to plot it. A trophy marks a successful function.</li>
           <li>Shorter paths between the start and winning points rank higher. Your distance appears in function history.</li>
